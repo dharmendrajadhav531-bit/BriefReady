@@ -6,7 +6,7 @@ import logging
 from typing import Any
 from urllib.parse import urlparse
 
-from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from models.customization import (
     create_customization_request,
@@ -229,12 +229,18 @@ def view_customization_request(request_id: int) -> Any:
     if record is None:
         abort(404)
 
-    # If the request is owned by a specific signed-in account, protect it from other users.
+    # If the request belongs to a client account, restrict to that client and assigned freelancer.
+    # For guest submissions (client_id IS NULL), restrict to the submitting session and assigned freelancer.
     owner_client_id = record.get("client_id")
     if owner_client_id is not None:
         if g.user is None:
             abort(403)
-        if g.user["id"] not in (owner_client_id, record["freelancer_id"]):
+        if int(g.user["id"]) not in (int(owner_client_id), int(record["freelancer_id"])):
+            abort(403)
+    else:
+        is_assigned_freelancer = g.user is not None and int(g.user["id"]) == int(record["freelancer_id"])
+        guest_ids = session.get("guest_request_ids") or []
+        if not is_assigned_freelancer and int(request_id) not in guest_ids:
             abort(403)
 
     quotations = list_quotations_for_request(request_id)
@@ -332,6 +338,12 @@ def api_save_customization(design_id: int) -> Any:
     if payload is None or not isinstance(payload, dict):
         return jsonify({"error": "invalid_payload", "message": "Expected a JSON object body."}), 400
 
+    # Enforce session-bound CSRF token for cookie-authenticated customization saves.
+    if g.user is not None:
+        submitted_csrf = request.headers.get("X-CSRF-Token") or payload.get("csrf_token")
+        if not validate_csrf_token(submitted_csrf):
+            return jsonify({"error": "csrf_error", "message": "Invalid or missing CSRF token."}), 403
+
     fields, error = _extract_and_validate_customization(payload)
     if error:
         return jsonify({"error": "validation_error", "message": error}), 400
@@ -365,6 +377,13 @@ def api_save_customization(design_id: int) -> Any:
         structured_brief=final_brief,
         client_id=client_id,
     )
+
+    if client_id is None:
+        guest_ids = [int(i) for i in (session.get("guest_request_ids") or [])]
+        if int(saved["id"]) not in guest_ids:
+            guest_ids.append(int(saved["id"]))
+        session["guest_request_ids"] = guest_ids[-50:]
+        session.modified = True
 
     return (
         jsonify(
@@ -415,6 +434,10 @@ def api_respond_quotation(quotation_id: int) -> Any:
     payload = request.get_json(silent=True)
     if payload is None or not isinstance(payload, dict):
         return jsonify({"error": "invalid_payload", "message": "Expected a JSON object body."}), 400
+
+    submitted_csrf = request.headers.get("X-CSRF-Token") or payload.get("csrf_token")
+    if not validate_csrf_token(submitted_csrf):
+        return jsonify({"error": "csrf_error", "message": "Invalid or missing CSRF token."}), 403
 
     decision = str(payload.get("decision") or "").strip().lower()
     note = str(payload.get("response_note") or "").strip()

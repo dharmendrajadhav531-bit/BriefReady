@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { el, clearNode, copyText } = window.BriefReadyUI;
+  const { el, clearNode, copyText, getCsrfToken } = window.BriefReadyUI;
   const SAMPLE_CUSTOMIZATION = {
     color_changes: "Switch accents to darker navy and warm cream",
     font_preferences: "Clean modern sans-serif",
@@ -300,7 +300,11 @@
       try {
         const res = await fetch(saveUrl, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "X-CSRF-Token": getCsrfToken(),
+          },
           body: JSON.stringify(payload),
         });
         let data = null;

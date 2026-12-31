@@ -46,8 +46,13 @@
     return fallbackCopyText(text);
   }
 
+  function getCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute("content") || "" : "";
+  }
+
   // Shared helpers reused by clarify.js and customize.js to avoid duplication.
-  window.BriefReadyUI = { el, clearNode, copyText };
+  window.BriefReadyUI = { el, clearNode, copyText, getCsrfToken };
 
   function applyTheme(theme) {
     const normalized = theme === "dark" ? "dark" : "light";

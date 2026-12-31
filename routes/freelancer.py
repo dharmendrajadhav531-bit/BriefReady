@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Any
 from urllib.parse import urlparse
 
@@ -107,8 +108,8 @@ def _validate_design_form(form: Any) -> tuple[dict[str, Any], list[str]]:
     else:
         try:
             base_price = float(price_raw)
-            if base_price < 0 or base_price > MAX_PRICE:
-                errors.append("Design price must be between 0 and 100,000,000.")
+            if not math.isfinite(base_price) or base_price < 0 or base_price > MAX_PRICE:
+                errors.append("Design price must be a finite number between 0 and 100,000,000.")
         except ValueError:
             errors.append("Design price must be a valid number.")
 
@@ -164,8 +165,8 @@ def _validate_quotation_input(data: Any) -> tuple[dict[str, Any], list[str]]:
     else:
         try:
             price = float(price_raw)
-            if price < 0 or price > MAX_PRICE:
-                errors.append("Quoted price must be between 0 and 100,000,000.")
+            if not math.isfinite(price) or price < 0 or price > MAX_PRICE:
+                errors.append("Quoted price must be a finite number between 0 and 100,000,000.")
         except ValueError:
             errors.append("Quoted price must be a valid number.")
 
@@ -314,13 +315,17 @@ def edit_profile() -> Any:
         }
 
     completion = compute_profile_completion(profile)
-    return render_template(
-        "freelancer_profile.html",
-        profile=profile,
-        completion=completion,
-        currencies=SUPPORTED_CURRENCIES,
-        availabilities=VALID_AVAILABILITY,
-        errors=errors,
+    status_code = 400 if errors else 200
+    return (
+        render_template(
+            "freelancer_profile.html",
+            profile=profile,
+            completion=completion,
+            currencies=SUPPORTED_CURRENCIES,
+            availabilities=VALID_AVAILABILITY,
+            errors=errors,
+        ),
+        status_code,
     )
 
 
@@ -737,6 +742,10 @@ def api_submit_quotation(request_id: int) -> Any:
     payload = request.get_json(silent=True)
     if payload is None or not isinstance(payload, dict):
         return jsonify({"error": "invalid_payload", "message": "Expected a JSON object body."}), 400
+
+    submitted_csrf = request.headers.get("X-CSRF-Token") or payload.get("csrf_token")
+    if not validate_csrf_token(submitted_csrf):
+        return jsonify({"error": "csrf_error", "message": "Invalid or missing CSRF token."}), 403
 
     quote_data, errors = _validate_quotation_input(payload)
     if errors:
