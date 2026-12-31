@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Request #{{ record.id }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('client.explore_designs') }}">&larr; Back to Explore Designs</a>
+    </nav>
+    <div class="clarify-header-row">
+      <div>
+        <span class="pill pill-success">Saved in SQLite &middot; Request #{{ record.id }}</span>
+        <h1>Customization Request for {{ record.design_title }}</h1>
+        <p>
+          Submitted on <strong>{{ record.created_at }} UTC</strong> &middot; Status: <strong>{{ record.status | capitalize }}</strong>
+          {% if record.design_is_demo %}&middot; <span class="pill pill-warning">Demo Design</span>{% endif %}
+        </p>
+      </div>
+      <div class="clarify-actions">
+        <a href="{{ url_for('client.customize_design', design_id=record.design_id) }}" class="btn btn-secondary">New Request for This Design</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    <div class="grid-3 mb-section">
+      <div class="stat-card">
+        <div class="stat-label">Selected Design</div>
+        <div class="saved-stat-text">{{ record.design_title }}</div>
+        <div class="stat-meta">{{ record.design_category }} &middot; {{ record.freelancer_name }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Base Price Snapshot (Read-Only)</div>
+        <div class="saved-stat-text">{{ record.currency }} {{ "%.2f" | format(record.design_base_price_snapshot) }}</div>
+        <div class="stat-meta">Locked from freelancer listing at save time</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Final Customization Quote</div>
+        {% if quotations %}
+          <div class="saved-stat-text">{{ quotations[0].currency }} {{ "%.2f" | format(quotations[0].price) }}</div>
+          <div class="stat-meta">v{{ quotations[0].version_number }} &middot; {{ quotations[0].status | capitalize }} ({{ quotations[0].delivery_days }} days)</div>
+        {% else %}
+          <div class="saved-stat-text">To be confirmed</div>
+          <div class="stat-meta">Awaiting quotation from freelancer</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card card-static mb-section">
+      <h2>Submitted Customization Fields</h2>
+      <div class="profile-summary-grid">
+        <div class="profile-field">
+          <div class="profile-field-label">Colour Changes</div>
+          <div class="profile-field-value">{{ record.color_changes or "To be confirmed" }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Font Preferences</div>
+          <div class="profile-field-value">{{ record.font_preferences or "To be confirmed" }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Layout Changes</div>
+          <div class="profile-field-value">{{ record.layout_changes or "To be confirmed" }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Pages to Add/Remove</div>
+          <div class="profile-field-value">{{ record.pages_changes or "To be confirmed" }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Features to Add</div>
+          <div class="profile-field-value">{{ record.features_to_add or "To be confirmed" }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Content Changes</div>
+          <div class="profile-field-value">{{ record.content_changes or "To be confirmed" }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Reference URL</div>
+          <div class="profile-field-value">
+            {% if record.reference_url %}
+              <a href="{{ record.reference_url }}" target="_blank" rel="noopener noreferrer">{{ record.reference_url }}</a>
+            {% else %}
+              None provided
+            {% endif %}
+          </div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Additional Instructions</div>
+          <div class="profile-field-value">{{ record.additional_instructions or "None provided" }}</div>
+        </div>
+      </div>
+    </div>
+
+    {% if quotations %}
+      <div class="card card-static mb-section">
+        <div class="module-card-head">
+          <h2>Freelancer Quotations ({{ quotations | length }})</h2>
+          {% if can_respond %}
+            <a href="{{ url_for('client.client_quotations') }}" class="btn btn-secondary btn-sm">Compare All Quotations</a>
+          {% endif %}
+        </div>
+        <div class="saved-requests-list mt-md">
+          {% for q in quotations %}
+            <div class="clarify-item">
+              <div class="clarify-item-top">
+                <strong>v{{ q.version_number }} &middot; {{ q.currency }} {{ "%.2f" | format(q.price) }} &middot; {{ q.delivery_days }} days</strong>
+                <span class="pill {% if q.status == 'accepted' %}pill-success{% elif q.status == 'declined' %}pill-warning{% elif q.status == 'superseded' %}pill-neutral{% else %}pill-blue{% endif %}">
+                  {{ q.status | capitalize }}
+                </span>
+              </div>
+              <p class="clarify-item-desc"><strong>Scope:</strong> {{ q.work_scope }}</p>
+              {% if q.included_deliverables %}
+                <p class="clarify-item-meta mt-sm"><strong>Included:</strong> {{ q.included_deliverables }}</p>
+              {% endif %}
+              {% if q.exclusions %}
+                <p class="clarify-item-meta mt-sm"><strong>Exclusions:</strong> {{ q.exclusions }}</p>
+              {% endif %}
+              {% if q.additional_notes %}
+                <p class="clarify-item-meta mt-sm"><strong>Notes:</strong> {{ q.additional_notes }}</p>
+              {% endif %}
+              {% if q.client_response_note %}
+                <p class="clarify-item-meta mt-sm"><strong>Client note:</strong> {{ q.client_response_note }}</p>
+              {% endif %}
+              {% if can_respond and q.is_latest and q.status == 'pending' %}
+                <form method="post" action="{{ url_for('client.respond_quotation_route', quotation_id=q.id) }}" class="mt-md">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <input type="hidden" name="next" value="request" />
+                  <div class="form-group">
+                    <label for="req-note-{{ q.id }}" class="form-label">Optional response note</label>
+                    <input id="req-note-{{ q.id }}" name="response_note" type="text" class="form-control" maxlength="1000" placeholder="Add a short note with your decision" />
+                  </div>
+                  <div class="clarify-actions">
+                    <button type="submit" name="decision" value="accepted" class="btn btn-primary btn-sm">Accept Quotation</button>
+                    <button type="submit" name="decision" value="declined" class="btn btn-danger-outline btn-sm">Decline</button>
+                  </div>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="card card-static">
+      <div class="clarify-card-head">
+        <span class="section-letter section-letter-gradient">G</span>
+        <div>
+          <h3>Saved Structured Project Brief</h3>
+          <p>Exact brief persisted to <code>customization_requests.structured_brief</code>.</p>
+        </div>
+      </div>
+      <pre class="saved-brief-pre">{{ record.structured_brief }}</pre>
+      <div class="cta-actions mt-md" style="justify-content: flex-start;">
+        <a href="{{ url_for('client.design_detail', design_id=record.design_id) }}" class="btn btn-secondary">View Design</a>
+        {% if current_user and current_user.role == 'client' %}
+          <a href="{{ url_for('client.dashboard') }}" class="btn btn-primary">Go to Client Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary">Browse More Designs</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

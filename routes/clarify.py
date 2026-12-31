@@ -1,4 +1,4 @@
-"""AI Requirement Clarification page and JSON API routes (Stage 2)."""
+"""Requirement clarification page and JSON API routes."""
 
 from __future__ import annotations
 

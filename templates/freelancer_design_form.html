@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+
+{% block title %}{% if mode == 'edit' %}Edit Design{% else %}Upload Design{% endif %} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('freelancer.manage_designs') }}">&larr; Back to My Designs</a>
+    </nav>
+    <span class="pill pill-purple">{% if mode == 'edit' %}Edit Listing{% else %}New Listing{% endif %}</span>
+    <h1>{% if mode == 'edit' %}Edit &ldquo;{{ design.title }}&rdquo;{% else %}Upload a website design{% endif %}</h1>
+    <p>You retain full control over your design price and published visibility. Preview images are validated server-side (PNG, JPEG, GIF, WebP &middot; max 5 MB).</p>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    <div class="card card-static" style="max-width: 880px; margin: 0 auto; padding: 2rem;">
+      {% if errors %}
+        <div class="alert alert-error" role="alert">
+          <div>
+            <strong>Please review the form below:</strong>
+            <ul>
+              {% for error in errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      {% endif %}
+
+      <form
+        method="post"
+        enctype="multipart/form-data"
+        action="{% if mode == 'edit' %}{{ url_for('freelancer.edit_design', design_id=design.id) }}{% else %}{{ url_for('freelancer.new_design') }}{% endif %}"
+        novalidate
+      >
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="title" class="form-label">Design title *</label>
+            <input
+              id="title"
+              name="title"
+              type="text"
+              class="form-control"
+              maxlength="120"
+              placeholder="e.g., Aurora Studio Portfolio"
+              value="{{ form_data.title }}"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="category" class="form-label">Category *</label>
+            <select id="category" name="category" class="form-control" required>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if form_data.category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="summary" class="form-label">Short summary <span class="muted-note">(shown on catalog cards)</span></label>
+          <input
+            id="summary"
+            name="summary"
+            type="text"
+            class="form-control"
+            maxlength="260"
+            placeholder="A concise one-line overview of the design."
+            value="{{ form_data.summary }}"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="description" class="form-label">Full description *</label>
+          <textarea
+            id="description"
+            name="description"
+            class="form-control"
+            rows="4"
+            maxlength="4000"
+            placeholder="Explain who this design is ideal for, its layout structure, and how easily it can be customized."
+            required
+          >{{ form_data.description }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="preview_image" class="form-label">
+            Website preview image {% if mode == 'create' %}*{% else %}<span class="muted-note">(leave blank to keep current image)</span>{% endif %}
+          </label>
+          {% if mode == 'edit' and design and design.preview_image %}
+            <div class="current-preview-box">
+              <img
+                src="{{ design_image_url(design.preview_image) }}"
+                alt="Current preview of {{ design.title }}"
+                class="current-preview-thumb"
+              />
+              <span class="clarify-item-meta">Current saved preview image</span>
+            </div>
+          {% endif %}
+          <input
+            id="preview_image"
+            name="preview_image"
+            type="file"
+            accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif"
+            class="form-control"
+            {% if mode == 'create' %}required{% endif %}
+          />
+          <span class="form-hint">Allowed: PNG, JPG, JPEG, WebP, GIF. Maximum size: 5 MB. Stored with a unique safe filename.</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="included_pages" class="form-label">Included pages</label>
+            <textarea
+              id="included_pages"
+              name="included_pages"
+              class="form-control"
+              rows="4"
+              placeholder="One per line or comma-separated:&#10;Home&#10;About&#10;Services&#10;Contact"
+            >{{ form_data.included_pages_raw }}</textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="features" class="form-label">Features</label>
+            <textarea
+              id="features"
+              name="features"
+              class="form-control"
+              rows="4"
+              placeholder="One per line or comma-separated:&#10;Responsive grid&#10;Lead capture form&#10;Dark mode support"
+            >{{ form_data.features_raw }}</textarea>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="technologies" class="form-label">Technologies</label>
+          <input
+            id="technologies"
+            name="technologies"
+            type="text"
+            class="form-control"
+            placeholder="e.g., HTML5, CSS3, JavaScript, Python Flask"
+            value="{{ form_data.technologies_raw }}"
+          />
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="base_price" class="form-label">Freelancer-set price *</label>
+            <input
+              id="base_price"
+              name="base_price"
+              type="number"
+              min="0"
+              step="0.01"
+              class="form-control"
+              placeholder="e.g., 850"
+              value="{{ form_data.base_price_raw }}"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="currency" class="form-label">Currency</label>
+            <select id="currency" name="currency" class="form-control">
+              {% for curr in currencies %}
+                <option value="{{ curr }}" {% if form_data.currency == curr %}selected{% endif %}>{{ curr }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="delivery_days" class="form-label">Estimated delivery (days) *</label>
+            <input
+              id="delivery_days"
+              name="delivery_days"
+              type="number"
+              min="1"
+              max="365"
+              step="1"
+              class="form-control"
+              value="{{ form_data.delivery_days_raw }}"
+              required
+            />
+          </div>
+        </div>
+
+        <label class="checkbox-row mt-sm">
+          <input
+            type="checkbox"
+            name="is_published"
+            value="1"
+            {% if form_data.is_published %}checked{% endif %}
+          />
+          <span>Publish immediately to the public Explore Designs catalog</span>
+        </label>
+
+        <div class="clarify-actions mt-md">
+          <button type="submit" class="btn btn-primary btn-lg">
+            {% if mode == 'edit' %}Save Changes{% else %}Upload Design{% endif %}
+          </button>
+          <a href="{{ url_for('freelancer.manage_designs') }}" class="btn btn-secondary btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,9 +1,53 @@
-/* BriefReady client-side interactions (Stage 1) */
-
 (function () {
   "use strict";
 
   const THEME_STORAGE_KEY = "briefready-theme";
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function fallbackCopyText(text) {
+    const temp = document.createElement("textarea");
+    temp.value = text;
+    temp.setAttribute("readonly", "");
+    temp.style.position = "fixed";
+    temp.style.left = "-9999px";
+    document.body.appendChild(temp);
+    temp.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch (_err) {
+      ok = false;
+    }
+    document.body.removeChild(temp);
+    return ok;
+  }
+
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_err) {
+        return fallbackCopyText(text);
+      }
+    }
+    return fallbackCopyText(text);
+  }
+
+  // Shared helpers reused by clarify.js and customize.js to avoid duplication.
+  window.BriefReadyUI = { el, clearNode, copyText };
 
   function applyTheme(theme) {
     const normalized = theme === "dark" ? "dark" : "light";
@@ -11,7 +55,7 @@
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, normalized);
     } catch (_err) {
-      // Ignore storage errors (e.g., private browsing restrictions).
+      // Storage may be unavailable in restricted browsing contexts.
     }
 
     const toggle = document.getElementById("theme-toggle");
@@ -26,8 +70,7 @@
     const toggle = document.getElementById("theme-toggle");
     if (!toggle) return;
 
-    const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
-    applyTheme(currentTheme);
+    applyTheme(document.documentElement.getAttribute("data-theme") || "light");
 
     toggle.addEventListener("click", function () {
       const active = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -65,8 +108,7 @@
   function initPasswordToggles() {
     document.querySelectorAll("[data-toggle-password]").forEach(function (button) {
       button.addEventListener("click", function () {
-        const targetId = button.getAttribute("data-toggle-password");
-        const input = document.getElementById(targetId);
+        const input = document.getElementById(button.getAttribute("data-toggle-password"));
         if (!input) return;
 
         const isHidden = input.type === "password";
@@ -81,9 +123,7 @@
     document.querySelectorAll("[data-dismiss-alert]").forEach(function (button) {
       button.addEventListener("click", function () {
         const alert = button.closest(".alert");
-        if (alert) {
-          alert.remove();
-        }
+        if (alert) alert.remove();
       });
     });
   }
@@ -94,8 +134,8 @@
     if (!roleHint || !roleInputs.length) return;
 
     const messages = {
-      client: "Client accounts unlock design discovery, AI requirement briefs (upcoming), and freelancer quotes.",
-      freelancer: "Freelancer accounts unlock design uploads, custom pricing controls, and incoming project requests.",
+      client: "Client accounts unlock design discovery, rule-based brief clarification, customization requests, and freelancer quotes.",
+      freelancer: "Freelancer accounts unlock profile editing, design uploads, custom pricing controls, and quotation management.",
     };
 
     function updateHint() {
@@ -111,11 +151,23 @@
     updateHint();
   }
 
+  function initConfirmForms() {
+    document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        const message = form.getAttribute("data-confirm");
+        if (message && !window.confirm(message)) {
+          event.preventDefault();
+        }
+      });
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initThemeToggle();
     initMobileNav();
     initPasswordToggles();
     initAlertDismiss();
     initRoleHintSync();
+    initConfirmForms();
   });
 })();

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}My Quotations — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('client.dashboard') }}">&larr; Back to Client Dashboard</a>
+    </nav>
+    <span class="pill pill-blue">Client Quotation Comparison</span>
+    <h1>Quotations for your requests</h1>
+    <p>Compare freelancer-set quotations side by side across pricing, delivery timeline, included deliverables, and exclusions. Accept or decline any latest pending quotation.</p>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    {% if latest_quotes %}
+      <div class="grid-2 design-grid mb-section">
+        {% for q in latest_quotes %}
+          <article class="card card-static quote-compare-card {% if q.status == 'accepted' %}is-accepted{% endif %}">
+            <div class="module-card-head">
+              <div>
+                <span class="pill pill-purple">{{ q.design_category }}</span>
+                <span class="pill pill-neutral">v{{ q.version_number }}</span>
+              </div>
+              <span class="pill {% if q.status == 'accepted' %}pill-success{% elif q.status == 'declined' %}pill-warning{% else %}pill-blue{% endif %}">
+                {{ q.status | capitalize }}
+              </span>
+            </div>
+
+            <h2 style="font-size: 1.25rem; margin-top: 0.9rem;">{{ q.design_title }}</h2>
+            <p class="clarify-item-meta">
+              Freelancer: <strong>{{ q.freelancer_name }}</strong> &middot; Request #{{ q.customization_request_id }}
+            </p>
+
+            <div class="locked-price-box">
+              <div class="locked-price-label">Freelancer Quotation Price (Read-Only)</div>
+              <div class="locked-price-value">{{ q.currency }} {{ "%.2f" | format(q.price) }}</div>
+              <div class="locked-price-meta">
+                Est. delivery: <strong>{{ q.delivery_days }} days</strong> &middot; Base design snapshot: {{ q.currency }} {{ "%.2f" | format(q.design_base_price_snapshot) }}
+              </div>
+            </div>
+
+            <div class="quote-section">
+              <h4>Work scope</h4>
+              <p>{{ q.work_scope }}</p>
+            </div>
+
+            {% if q.included_deliverables %}
+              <div class="quote-section">
+                <h4>Included deliverables</h4>
+                <p>{{ q.included_deliverables }}</p>
+              </div>
+            {% endif %}
+
+            {% if q.exclusions %}
+              <div class="quote-section">
+                <h4>Exclusions</h4>
+                <p>{{ q.exclusions }}</p>
+              </div>
+            {% endif %}
+
+            {% if q.additional_notes %}
+              <div class="quote-section">
+                <h4>Additional notes</h4>
+                <p>{{ q.additional_notes }}</p>
+              </div>
+            {% endif %}
+
+            {% if q.client_response_note %}
+              <div class="quote-response-note">
+                <strong>Your response note:</strong> {{ q.client_response_note }}
+              </div>
+            {% endif %}
+
+            {% if q.status == 'pending' %}
+              <form method="post" action="{{ url_for('client.respond_quotation_route', quotation_id=q.id) }}" class="quote-decision-form mt-md">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <div class="form-group">
+                  <label for="note-{{ q.id }}" class="form-label">Optional note to freelancer</label>
+                  <input
+                    id="note-{{ q.id }}"
+                    name="response_note"
+                    type="text"
+                    class="form-control"
+                    maxlength="1000"
+                    placeholder="e.g., Looks good! Ready to kick off next week."
+                  />
+                </div>
+                <div class="design-card-actions">
+                  <button type="submit" name="decision" value="accepted" class="btn btn-primary btn-sm">Accept Quotation</button>
+                  <button type="submit" name="decision" value="declined" class="btn btn-danger-outline btn-sm">Decline</button>
+                </div>
+              </form>
+            {% endif %}
+
+            <a href="{{ url_for('client.view_customization_request', request_id=q.customization_request_id) }}" class="btn btn-ghost btn-sm mt-sm">View Full Request &amp; History</a>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state mb-section">
+        <h2>No quotations received yet</h2>
+        <p>Submit a customization request while signed in as a client so freelancers can review your brief and send quotations.</p>
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary">Explore Designs</a>
+      </div>
+    {% endif %}
+
+    {% if history_quotes %}
+      <div class="card card-static">
+        <h2>Earlier Quotation Versions (History)</h2>
+        <p>Preserved automatically whenever a freelancer submits a revised quotation.</p>
+        <div class="saved-requests-list mt-md">
+          {% for q in history_quotes %}
+            <div class="saved-request-row">
+              <div>
+                <strong>{{ q.design_title }} &middot; v{{ q.version_number }}</strong>
+                <div class="clarify-item-meta">
+                  {{ q.freelancer_name }} &middot; {{ q.currency }} {{ "%.2f" | format(q.price) }} &middot; {{ q.delivery_days }} days &middot; {{ q.created_at }} UTC
+                </div>
+              </div>
+              <span class="pill pill-neutral">{{ q.status | capitalize }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

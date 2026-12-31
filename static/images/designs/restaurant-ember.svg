@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Ember and Olive Bistro restaurant website preview">
+  <defs>
+    <linearGradient id="bg-rest" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E1B2E"/>
+      <stop offset="100%" stop-color="#7C2D12"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="#FAF6F1"/>
+  <rect x="24" y="20" width="752" height="480" rx="14" fill="#FFFFFF" stroke="#E7DED2" stroke-width="2"/>
+  <rect x="24" y="20" width="752" height="38" rx="14" fill="#F3ECE3"/>
+  <rect x="24" y="44" width="752" height="14" fill="#F3ECE3"/>
+  <circle cx="48" cy="39" r="5" fill="#F87171"/>
+  <circle cx="65" cy="39" r="5" fill="#FBBF24"/>
+  <circle cx="82" cy="39" r="5" fill="#34D399"/>
+  <rect x="112" y="30" width="290" height="18" rx="9" fill="#FFFFFF" stroke="#E2D6C7"/>
+  <text x="128" y="43" font-family="Segoe UI, Arial, sans-serif" font-size="10" fill="#78716C">emberolive.demo</text>
+  <!-- Hero -->
+  <rect x="44" y="72" width="712" height="236" rx="14" fill="url(#bg-rest)"/>
+  <rect x="74" y="96" width="128" height="12" rx="4" fill="#FDE68A"/>
+  <rect x="524" y="96" width="52" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.72"/>
+  <rect x="592" y="96" width="44" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.72"/>
+  <rect x="652" y="88" width="80" height="24" rx="12" fill="#F59E0B"/>
+  <rect x="218" y="156" width="364" height="26" rx="6" fill="#FFFFFF"/>
+  <rect x="278" y="192" width="244" height="10" rx="4" fill="#FDE68A" fill-opacity="0.85"/>
+  <rect x="282" y="228" width="112" height="32" rx="16" fill="#F59E0B"/>
+  <rect x="406" y="228" width="112" height="32" rx="16" fill="#FFFFFF" fill-opacity="0.16" stroke="#FFFFFF" stroke-opacity="0.55"/>
+  <!-- Menu section -->
+  <rect x="44" y="330" width="442" height="148" rx="12" fill="#FFFDF9" stroke="#EAE1D6"/>
+  <rect x="68" y="352" width="136" height="14" rx="5" fill="#1E2430"/>
+  <rect x="68" y="382" width="176" height="9" rx="4" fill="#475569"/>
+  <rect x="410" y="382" width="48" height="9" rx="4" fill="#B45309"/>
+  <rect x="68" y="408" width="210" height="9" rx="4" fill="#475569"/>
+  <rect x="410" y="408" width="48" height="9" rx="4" fill="#B45309"/>
+  <rect x="68" y="434" width="192" height="9" rx="4" fill="#475569"/>
+  <rect x="410" y="434" width="48" height="9" rx="4" fill="#B45309"/>
+  <!-- Reservation panel -->
+  <rect x="506" y="330" width="250" height="148" rx="12" fill="#FEF3C7" stroke="#FCD34D"/>
+  <rect x="530" y="352" width="144" height="14" rx="5" fill="#78350F"/>
+  <rect x="530" y="378" width="202" height="22" rx="6" fill="#FFFFFF"/>
+  <rect x="530" y="408" width="96" height="22" rx="6" fill="#FFFFFF"/>
+  <rect x="636" y="408" width="96" height="22" rx="6" fill="#FFFFFF"/>
+  <rect x="530" y="440" width="202" height="24" rx="6" fill="#102B63"/>
+</svg>

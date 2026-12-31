@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Freelancer Profile — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('freelancer.dashboard') }}">&larr; Back to Freelancer Dashboard</a>
+    </nav>
+    <div class="clarify-header-row">
+      <div>
+        <span class="pill pill-purple">Freelancer Profile</span>
+        <h1>Edit your professional profile</h1>
+        <p>Only you can edit your own profile. Clients see your headline, bio, skills, experience, portfolio, and availability on your design listings.</p>
+      </div>
+      <div class="clarify-engine-meta">
+        <div class="clarify-meta-label">Profile Completion</div>
+        <div class="clarify-meta-value">{{ completion.percent }}% ({{ completion.completed_count }}/{{ completion.total_count }})</div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width: {{ completion.percent }}%;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    <div class="card card-static" style="max-width: 860px; margin: 0 auto; padding: 2rem;">
+      {% if errors %}
+        <div class="alert alert-error" role="alert">
+          <div>
+            <strong>Please fix the following:</strong>
+            <ul>
+              {% for error in errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      {% endif %}
+
+      <form method="post" action="{{ url_for('freelancer.edit_profile') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="form-group">
+          <label for="headline" class="form-label">Professional headline</label>
+          <input
+            id="headline"
+            name="headline"
+            type="text"
+            class="form-control"
+            maxlength="150"
+            placeholder="e.g., Full-Stack Web Designer &amp; Flask Developer"
+            value="{{ profile.headline or '' }}"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="bio" class="form-label">Biography</label>
+          <textarea
+            id="bio"
+            name="bio"
+            class="form-control"
+            rows="4"
+            maxlength="3000"
+            placeholder="Describe your specialty, design process, and the types of websites you love building."
+          >{{ profile.bio or '' }}</textarea>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="skills" class="form-label">Skills</label>
+            <input
+              id="skills"
+              name="skills"
+              type="text"
+              class="form-control"
+              maxlength="1000"
+              placeholder="e.g., UI/UX Design, Responsive Layouts, SEO"
+              value="{{ profile.skills or '' }}"
+            />
+            <span class="form-hint">Comma-separated so clients can search by skill.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="technologies" class="form-label">Technologies</label>
+            <input
+              id="technologies"
+              name="technologies"
+              type="text"
+              class="form-control"
+              maxlength="1000"
+              placeholder="e.g., HTML5, CSS3, JavaScript, Python Flask, SQLite"
+              value="{{ profile.technologies or '' }}"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="experience" class="form-label">Experience information</label>
+          <textarea
+            id="experience"
+            name="experience"
+            class="form-control"
+            rows="3"
+            maxlength="1000"
+            placeholder="e.g., 4+ years delivering custom business, portfolio, and e-commerce websites."
+          >{{ profile.experience or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="portfolio_url" class="form-label">Portfolio URL <span class="muted-note">(optional)</span></label>
+          <input
+            id="portfolio_url"
+            name="portfolio_url"
+            type="url"
+            class="form-control"
+            placeholder="https://yourportfolio.com"
+            value="{{ profile.portfolio_url or '' }}"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="portfolio_summary" class="form-label">Portfolio summary</label>
+          <textarea
+            id="portfolio_summary"
+            name="portfolio_summary"
+            class="form-control"
+            rows="3"
+            maxlength="2000"
+            placeholder="Highlight notable projects, industries served, or links to sample work."
+          >{{ profile.portfolio_summary or '' }}</textarea>
+        </div>
+
+        <div class="grid-3">
+          <div class="form-group">
+            <label for="starting_price" class="form-label">Starting price <span class="muted-note">(optional)</span></label>
+            <input
+              id="starting_price"
+              name="starting_price"
+              type="number"
+              min="0"
+              step="0.01"
+              class="form-control"
+              placeholder="e.g., 600"
+              value="{{ profile.starting_price if profile.starting_price is not none else '' }}"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="currency" class="form-label">Currency</label>
+            <select id="currency" name="currency" class="form-control">
+              {% for curr in currencies %}
+                <option value="{{ curr }}" {% if (profile.currency or 'USD') == curr %}selected{% endif %}>{{ curr }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="availability" class="form-label">Availability</label>
+            <select id="availability" name="availability" class="form-control">
+              {% for opt in availabilities %}
+                <option value="{{ opt }}" {% if (profile.availability or 'open') == opt %}selected{% endif %}>{{ opt | capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="clarify-actions mt-md">
+          <button type="submit" class="btn btn-primary btn-lg">Save Profile</button>
+          <a href="{{ url_for('freelancer.dashboard') }}" class="btn btn-secondary btn-lg">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

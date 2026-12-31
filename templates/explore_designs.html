@@ -5,16 +5,24 @@
 {% block content %}
 <section class="page-header">
   <div class="container">
-    <span class="pill pill-blue">Design Catalog &middot; Live SQLite Query</span>
+    <span class="pill pill-blue">Design Discovery &middot; SQLite Catalog</span>
     <h1>Explore website designs</h1>
     <p>
-      Search and filter published designs by category, maximum budget, and delivery speed. Showing <strong>{{ designs | length }}</strong> of <strong>{{ total_catalog }}</strong> published listings.
+      Browse ready-to-customize website layouts, compare freelancer skills and freelancer-set prices, and launch a structured customization brief. Showing <strong>{{ designs | length }}</strong> of <strong>{{ total_catalog }}</strong> published designs.
     </p>
   </div>
 </section>
 
-<section class="section">
+<section class="section explore-section">
   <div class="container">
+    {% if has_demo_designs %}
+      <div class="alert alert-info demo-banner" role="note">
+        <span>
+          <strong>Demo catalog notice:</strong> Listings marked <strong>Demo Data</strong> use illustrative sample freelancers and sample prices so you can test design discovery and customization end-to-end. They do not represent real user accounts or real market quotations.
+        </span>
+      </div>
+    {% endif %}
+
     {% if filter_error %}
       <div class="alert alert-error" role="alert">
         <span>{{ filter_error }}</span>
@@ -29,7 +37,7 @@
           name="q"
           type="search"
           class="form-control"
-          placeholder="Title, keyword, or freelancer"
+          placeholder="Title, keyword, freelancer, or skill"
           value="{{ filters.q }}"
         />
       </div>
@@ -68,22 +76,80 @@
         </select>
       </div>
 
-      <div style="display: flex; gap: 0.5rem;">
+      <div class="filter-actions">
         <button type="submit" class="btn btn-primary">Apply</button>
         <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary">Reset</a>
       </div>
     </form>
 
+    <div class="category-filter-row" aria-label="Quick category filters">
+      <a
+        href="{{ url_for('client.explore_designs', q=filters.q or None, max_price=filters.max_price or None, sort=filters.sort) }}"
+        class="pill {% if not filters.category %}pill-blue{% else %}pill-neutral{% endif %}"
+      >All</a>
+      {% for cat in categories %}
+        <a
+          href="{{ url_for('client.explore_designs', category=cat, q=filters.q or None, max_price=filters.max_price or None, sort=filters.sort) }}"
+          class="pill {% if filters.category == cat %}pill-blue{% else %}pill-neutral{% endif %}"
+        >{{ cat }}</a>
+      {% endfor %}
+    </div>
+
     {% if designs %}
-      <div class="grid-3">
+      <div class="grid-3 design-grid">
         {% for design in designs %}
-          <article class="card">
-            <span class="pill pill-blue">{{ design.category }}</span>
-            <h2 style="font-size: 1.2rem; margin-top: 0.85rem;">{{ design.title }}</h2>
-            <p>{{ design.summary or "No summary provided yet." }}</p>
-            <div class="design-card-meta">
-              <span class="design-price">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</span>
-              <span>{{ design.delivery_days }} days &middot; {{ design.freelancer_name }}</span>
+          <article class="card design-card">
+            <a href="{{ url_for('client.design_detail', design_id=design.id) }}" class="design-preview-link" aria-label="View details for {{ design.title }}">
+              <div class="design-preview-wrap">
+                {% if design.preview_image %}
+                  <img
+                    src="{{ design_image_url(design.preview_image) }}"
+                    alt="Website preview mockup for {{ design.title }}"
+                    class="design-preview-img"
+                    loading="lazy"
+                  />
+                {% else %}
+                  <div class="design-preview-fallback">{{ design.category }} Preview</div>
+                {% endif %}
+                {% if design.is_demo %}
+                  <span class="pill pill-warning design-demo-badge">Demo Data</span>
+                {% endif %}
+              </div>
+            </a>
+
+            <div class="design-card-body">
+              <div class="design-card-top">
+                <span class="pill pill-blue">{{ design.category }}</span>
+                <span class="design-delivery">{{ design.delivery_days }} days est.</span>
+              </div>
+
+              <h2 class="design-card-title">
+                <a href="{{ url_for('client.design_detail', design_id=design.id) }}">{{ design.title }}</a>
+              </h2>
+              <p class="design-card-summary">{{ design.summary or "No summary provided yet." }}</p>
+
+              <div class="design-freelancer-box">
+                <div class="design-freelancer-name">{{ design.freelancer_name }}</div>
+                {% if design.skills_list %}
+                  <div class="skill-chips">
+                    {% for skill in design.skills_list[:4] %}
+                      <span class="skill-chip">{{ skill }}</span>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+              </div>
+
+              <div class="design-price-row">
+                <div>
+                  <span class="design-price-label">Freelancer-set price</span>
+                  <span class="design-price">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</span>
+                </div>
+              </div>
+
+              <div class="design-card-actions">
+                <a href="{{ url_for('client.design_detail', design_id=design.id) }}" class="btn btn-secondary btn-sm">View Details</a>
+                <a href="{{ url_for('client.customize_design', design_id=design.id) }}" class="btn btn-primary btn-sm">Customize This Design</a>
+              </div>
             </div>
           </article>
         {% endfor %}
@@ -100,20 +166,15 @@
         {% if total_catalog == 0 %}
           <h2>No published designs yet</h2>
           <p>
-            This catalog queries the live SQLite <code>designs</code> table with zero fake listings or mock freelancers. Freelancer design uploads and pricing management are scheduled for the next development stage.
+            No designs are currently published in SQLite. Freelancer uploads are planned for an upcoming stage, or you can describe your own idea using AI Clarification.
           </p>
           <div class="cta-actions">
+            <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-primary">Open AI Clarification</a>
             <a href="{{ url_for('auth.register', role='freelancer') }}" class="btn btn-purple">Join as a Freelancer</a>
-            <a href="{{ url_for('auth.register', role='client') }}" class="btn btn-secondary">Register as a Client</a>
-          </div>
-          <div class="category-chips" aria-label="Planned design categories">
-            {% for cat in categories %}
-              <a href="{{ url_for('client.explore_designs', category=cat) }}" class="pill pill-neutral">{{ cat }}</a>
-            {% endfor %}
           </div>
         {% else %}
           <h2>No designs matched your filters</h2>
-          <p>Try widening your maximum budget, clearing the search query, or switching back to all categories.</p>
+          <p>Try widening your maximum budget, searching a different skill or keyword, or switching back to all categories.</p>
           <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary">Clear All Filters</a>
         {% endif %}
       </div>

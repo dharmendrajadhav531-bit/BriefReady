@@ -1,9 +1,9 @@
-"""Modular AI requirement clarification service for BriefReady.
+"""Requirement clarification service for BriefReady.
 
-Stage 2 implements a deterministic, local rule-based requirement clarification
-engine so the workflow works reliably without pretending an external LLM is
-connected. The module preserves a clean provider interface for future live AI
-integration (OpenAI, Gemini, Anthropic) via server-side environment variables.
+Implements a deterministic local rule-based engine that separates explicitly
+stated requirements from unclear details and marks missing items as
+"To be confirmed". No external LLM API is connected; configuration hooks are
+retained for optional future server-side provider integration.
 """
 
 from __future__ import annotations
@@ -24,10 +24,6 @@ TO_BE_CONFIRMED = "To be confirmed"
 
 class AIServiceError(RuntimeError):
     """Base exception for AI service errors."""
-
-
-class AIConfigurationError(AIServiceError):
-    """Raised when an external AI provider call is requested without config."""
 
 
 @dataclass(frozen=True)
@@ -1025,31 +1021,11 @@ def _analyze_with_local_rules(
     }
 
 
-def _call_external_llm_provider(
-    raw_idea: str,
-    cfg: AIProviderConfig,
-    design_context: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Placeholder hook for future real LLM adapter integration.
-
-    Keep all external provider keys strictly server-side inside Flask config/.env.
-    """
-    del raw_idea, cfg, design_context
-    raise NotImplementedError(
-        "External LLM provider adapters are not implemented in Stage 2. "
-        "Falling back explicitly to the local rule-based engine."
-    )
-
-
 def clarify_project_requirements(
     raw_idea: str,
     design_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Analyze a client's website idea and return a structured clarification JSON dict.
-
-    Uses the local rule-based analysis engine whenever no live LLM adapter is active.
-    Never fabricates requirements or pretends an LLM is connected.
-    """
+    """Validate input and return structured clarification JSON from the local rule engine."""
     if not isinstance(raw_idea, str):
         raise ValueError("Project request must be provided as text.")
 
@@ -1061,6 +1037,548 @@ def clarify_project_requirements(
             f"Please keep your project request under {MAX_REQUEST_LENGTH} characters."
         )
 
-    # Note: Even if AI_PROVIDER/AI_API_KEY are set in .env, Stage 2 does not yet
-    # call an external LLM. Keep this architecture ready without faking LLM output.
     return _analyze_with_local_rules(raw_idea=raw_idea, design_context=design_context)
+
+
+# ---------------------------------------------------------------------------
+# Stage 3 — Design Customization Requirement Analyzer
+# ---------------------------------------------------------------------------
+
+CUSTOMIZATION_FIELD_LABELS: list[tuple[str, str]] = [
+    ("color_changes", "Colour Changes"),
+    ("font_preferences", "Font Preferences"),
+    ("layout_changes", "Layout Changes"),
+    ("pages_changes", "Pages to Add or Remove"),
+    ("features_to_add", "Features to Add"),
+    ("content_changes", "Content Changes"),
+    ("reference_url", "Reference Website URL"),
+    ("additional_instructions", "Additional Instructions"),
+]
+
+_VAGUE_COLOR_RE = re.compile(
+    r"\b(modern|nice|good|better|professional|cool|attractive|fresh|vibrant|clean|darker|lighter|brighter|minimal)\b",
+    re.IGNORECASE,
+)
+_HEX_COLOR_RE = re.compile(r"#[0-9a-fA-F]{3,6}\b")
+_SPECIFIC_FONT_RE = re.compile(
+    r"\b(inter|roboto|poppins|montserrat|lato|open\s+sans|playfair|merriweather|plus\s+jakarta|dm\s+sans|nunito|raleway|source\s+sans|serif|sans[- ]serif|monospace|georgia|helvetica|arial|manrope|outfit|sora)\b",
+    re.IGNORECASE,
+)
+_VAGUE_WORDS_RE = re.compile(
+    r"\b(maybe|probably|not\s+sure|haven['’]?t\s+decided|tbd|something\s+like|a\s+few|some|etc\.?|similar|nicer|better|cleaner|simpler|modern|stylish|cool)\b",
+    re.IGNORECASE,
+)
+
+
+def build_combined_customization_text(customization: dict[str, str]) -> str:
+    """Format filled customization fields into a clean readable original-request block."""
+    lines: list[str] = []
+    for key, label in CUSTOMIZATION_FIELD_LABELS:
+        val = (customization.get(key) or "").strip()
+        if val:
+            lines.append(f"{label}: {val}")
+    return "\n".join(lines)
+
+
+def analyze_customization_request(
+    design_context: dict[str, Any],
+    customization: dict[str, str],
+) -> dict[str, Any]:
+    """Analyze a design customization request using strict local rules.
+
+    Separates explicitly requested changes from vague/unclear notes and marks
+    every unresolved decision as "To be confirmed" without inventing scope.
+    Preserves freelancer-controlled base pricing as read-only reference info.
+    """
+    cleaned_fields: dict[str, str] = {
+        key: (customization.get(key) or "").strip()
+        for key, _ in CUSTOMIZATION_FIELD_LABELS
+    }
+    combined_request = build_combined_customization_text(cleaned_fields)
+    if not combined_request:
+        raise ValueError(
+            "Please fill in at least one customization field or instruction before running analysis."
+        )
+
+    confirmed: list[dict[str, str]] = [
+        {
+            "category": "Selected Design",
+            "detail": (
+                f"{design_context.get('title', 'Selected design')} "
+                f"({design_context.get('category', 'General')})"
+            ),
+            "source_phrase": str(design_context.get("title", "Selected design")),
+            "source_field": "Selected Design",
+        }
+    ]
+    unclear: list[dict[str, str]] = []
+    missing: list[dict[str, str]] = []
+    deliverables: list[dict[str, str]] = []
+    questions: list[dict[str, str]] = []
+    seen_questions: set[str] = set()
+
+    # Check each structured customization field carefully
+    color_val = cleaned_fields["color_changes"]
+    if color_val:
+        confirmed.append(
+            {
+                "category": "Colour Changes",
+                "detail": color_val,
+                "source_phrase": color_val,
+                "source_field": "Colour Changes",
+            }
+        )
+        deliverables.append(
+            {
+                "item": f"Apply requested colour updates ({color_val})",
+                "status": "Confirmed (exact tokens pending)"
+                if not _HEX_COLOR_RE.search(color_val)
+                else "Confirmed",
+                "basis": 'Based on "Colour Changes" field',
+            }
+        )
+        if not _HEX_COLOR_RE.search(color_val) and (
+            _VAGUE_COLOR_RE.search(color_val) or len(color_val.split()) <= 4
+        ):
+            unclear.append(
+                {
+                    "topic": "Exact brand colour palette",
+                    "issue": (
+                        f'"{color_val}" does not include specific hex codes or light/dark contrast targets.'
+                    ),
+                    "current_status": TO_BE_CONFIRMED,
+                }
+            )
+            _add_unique_question(
+                questions,
+                seen_questions,
+                "Colours & Branding",
+                "Do you have exact brand hex colour codes (primary, accent, background) for the colour changes?",
+                "Prevents subjective color mismatches and rework.",
+            )
+    else:
+        missing.append(
+            {
+                "item": "Colour palette changes",
+                "status": TO_BE_CONFIRMED,
+                "reason": "Left blank — not stated whether to keep the base design palette or apply brand colours.",
+            }
+        )
+        _add_unique_question(
+            questions,
+            seen_questions,
+            "Colours & Branding",
+            "Should the existing design colours stay as-is, or should they be updated to match your brand?",
+            "Defines whether theme token restyling is required.",
+        )
+
+    font_val = cleaned_fields["font_preferences"]
+    if font_val:
+        confirmed.append(
+            {
+                "category": "Font Preferences",
+                "detail": font_val,
+                "source_phrase": font_val,
+                "source_field": "Font Preferences",
+            }
+        )
+        deliverables.append(
+            {
+                "item": f"Configure typography ({font_val})",
+                "status": "Confirmed" if _SPECIFIC_FONT_RE.search(font_val) else "Confirmed (font selection pending)",
+                "basis": 'Based on "Font Preferences" field',
+            }
+        )
+        if not _SPECIFIC_FONT_RE.search(font_val) and _VAGUE_WORDS_RE.search(font_val):
+            unclear.append(
+                {
+                    "topic": "Specific font family selection",
+                    "issue": f'"{font_val}" expresses a mood rather than exact heading/body font names.',
+                    "current_status": TO_BE_CONFIRMED,
+                }
+            )
+            _add_unique_question(
+                questions,
+                seen_questions,
+                "Typography",
+                "Which specific heading and body font families would you like (e.g., Google Fonts or licensed brand fonts)?",
+                "Clarifies font licensing and visual tone.",
+            )
+    else:
+        missing.append(
+            {
+                "item": "Font preferences",
+                "status": TO_BE_CONFIRMED,
+                "reason": "Left blank — keeping the default template fonts or switching them has not been confirmed.",
+            }
+        )
+
+    layout_val = cleaned_fields["layout_changes"]
+    if layout_val:
+        confirmed.append(
+            {
+                "category": "Layout Changes",
+                "detail": layout_val,
+                "source_phrase": layout_val,
+                "source_field": "Layout Changes",
+            }
+        )
+        deliverables.append(
+            {
+                "item": f"Implement layout modification: {layout_val}",
+                "status": "Confirmed (details pending clarification)"
+                if _VAGUE_WORDS_RE.search(layout_val)
+                else "Confirmed",
+                "basis": 'Based on "Layout Changes" field',
+            }
+        )
+        if _VAGUE_WORDS_RE.search(layout_val) or len(layout_val.split()) <= 3:
+            unclear.append(
+                {
+                    "topic": "Specific layout adjustments",
+                    "issue": f'"{layout_val}" does not clearly identify which page or section needs restructuring.',
+                    "current_status": TO_BE_CONFIRMED,
+                }
+            )
+            _add_unique_question(
+                questions,
+                seen_questions,
+                "Layout",
+                "Which exact pages or sections (hero, navbar, grid, footer) should be rearranged or redesigned?",
+                "Directly affects responsive CSS and wireframe effort.",
+            )
+    else:
+        missing.append(
+            {
+                "item": "Layout adjustments",
+                "status": TO_BE_CONFIRMED,
+                "reason": "Left blank — no structural layout changes were requested yet.",
+            }
+        )
+
+    pages_val = cleaned_fields["pages_changes"]
+    if pages_val:
+        confirmed.append(
+            {
+                "category": "Pages to Add/Remove",
+                "detail": pages_val,
+                "source_phrase": pages_val,
+                "source_field": "Pages to Add or Remove",
+            }
+        )
+        deliverables.append(
+            {
+                "item": f"Update site pages: {pages_val}",
+                "status": "Confirmed (final sitemap pending)"
+                if _VAGUE_WORDS_RE.search(pages_val)
+                else "Confirmed",
+                "basis": 'Based on "Pages to Add or Remove" field',
+            }
+        )
+        if _VAGUE_WORDS_RE.search(pages_val):
+            unclear.append(
+                {
+                    "topic": "Final page count & sitemap",
+                    "issue": f'"{pages_val}" leaves the exact final list of pages open.',
+                    "current_status": TO_BE_CONFIRMED,
+                }
+            )
+            _add_unique_question(
+                questions,
+                seen_questions,
+                "Pages & Sitemap",
+                "Can you confirm the exact final list of pages to keep, add, or remove from the base design?",
+                "Page count strongly impacts delivery time and final customization quote.",
+            )
+    else:
+        missing.append(
+            {
+                "item": "Pages to add or remove",
+                "status": TO_BE_CONFIRMED,
+                "reason": (
+                    f"Base design includes {len(design_context.get('included_pages', []))} pages; "
+                    "not confirmed whether pages should be added or removed."
+                ),
+            }
+        )
+        _add_unique_question(
+            questions,
+            seen_questions,
+            "Pages & Sitemap",
+            "Will you keep all included pages from the base design, or add/remove any specific pages?",
+            "Defines the final page scope before quoting.",
+        )
+
+    features_val = cleaned_fields["features_to_add"]
+    if features_val:
+        confirmed.append(
+            {
+                "category": "Features to Add",
+                "detail": features_val,
+                "source_phrase": features_val,
+                "source_field": "Features to Add",
+            }
+        )
+        deliverables.append(
+            {
+                "item": f"Add requested feature scope: {features_val}",
+                "status": "Confirmed (technical details pending clarification)",
+                "basis": 'Based on "Features to Add" field',
+            }
+        )
+    else:
+        missing.append(
+            {
+                "item": "Additional features & integrations",
+                "status": TO_BE_CONFIRMED,
+                "reason": "Left blank — no extra interactive features or third-party integrations were specified.",
+            }
+        )
+
+    content_val = cleaned_fields["content_changes"]
+    if content_val:
+        confirmed.append(
+            {
+                "category": "Content Changes",
+                "detail": content_val,
+                "source_phrase": content_val,
+                "source_field": "Content Changes",
+            }
+        )
+        deliverables.append(
+            {
+                "item": f"Apply content updates: {content_val}",
+                "status": "Confirmed (assets readiness to be confirmed)",
+                "basis": 'Based on "Content Changes" field',
+            }
+        )
+        if _VAGUE_WORDS_RE.search(content_val) or not re.search(r"\b(ready|provided|attached|final)\b", content_val, re.IGNORECASE):
+            _add_unique_question(
+                questions,
+                seen_questions,
+                "Content & Assets",
+                "Will final written copy, logo, and photos be supplied by you, or do you need content creation support?",
+                "Missing content is the most common reason launch dates slip.",
+            )
+    else:
+        missing.append(
+            {
+                "item": "Content & media replacements",
+                "status": TO_BE_CONFIRMED,
+                "reason": "Not stated whether logo, copywriting, and images are ready to replace demo content.",
+            }
+        )
+        _add_unique_question(
+            questions,
+            seen_questions,
+            "Content & Assets",
+            "Do you already have your final logo, text copy, and images ready to insert into the design?",
+            "Determines handoff requirements and timeline.",
+        )
+
+    ref_url = cleaned_fields["reference_url"]
+    if ref_url:
+        confirmed.append(
+            {
+                "category": "Reference Website",
+                "detail": f"Reference URL shared: {ref_url}",
+                "source_phrase": ref_url,
+                "source_field": "Reference Website URL",
+            }
+        )
+        unclear.append(
+            {
+                "topic": "Reference website inspiration intent",
+                "issue": "A reference URL was provided without confirming which exact aspect (layout, colors, spacing, animations, or tone) should be inspired by it.",
+                "current_status": TO_BE_CONFIRMED,
+            }
+        )
+        _add_unique_question(
+            questions,
+            seen_questions,
+            "Reference Inspiration",
+            f"What specifically do you like about {ref_url} (layout structure, colour feel, typography, or specific sections)?",
+            "Prevents copying the wrong elements from the reference site.",
+        )
+
+    # Reuse Stage 2 rule analyzer on freeform text (features + additional instructions)
+    freeform_parts = [p for p in (features_val, cleaned_fields["additional_instructions"]) if p]
+    budget_status = TO_BE_CONFIRMED
+    timeline_status = TO_BE_CONFIRMED
+    if freeform_parts:
+        sub_analysis = _analyze_with_local_rules("\n".join(freeform_parts), design_context=None)
+        if cleaned_fields["additional_instructions"]:
+            confirmed.append(
+                {
+                    "category": "Additional Instructions",
+                    "detail": cleaned_fields["additional_instructions"],
+                    "source_phrase": cleaned_fields["additional_instructions"],
+                    "source_field": "Additional Instructions",
+                }
+            )
+        budget_status = sub_analysis["detected_context"]["budget"]
+        timeline_status = sub_analysis["detected_context"]["timeline"]
+
+        for item in sub_analysis["sections"]["unclear_requirements"]:
+            if not any(existing["topic"] == item["topic"] for existing in unclear):
+                unclear.append(item)
+
+        for item in sub_analysis["sections"]["questions_to_ask_client"]:
+            _add_unique_question(
+                questions,
+                seen_questions,
+                item["category"],
+                item["question"],
+                item["why_it_matters"],
+            )
+
+        for item in sub_analysis["sections"]["missing_decisions"]:
+            if item["item"] in {
+                "Budget range",
+                "Timeline & launch date",
+                "Catalog vs. full e-commerce scope",
+                "Payment, shipping & tax setup",
+                "Third-party integrations",
+            } and not any(existing["item"] == item["item"] for existing in missing):
+                missing.append(item)
+    else:
+        missing.append(
+            {
+                "item": "Budget for customizations",
+                "status": TO_BE_CONFIRMED,
+                "reason": "No customization budget beyond the freelancer's base design price was stated.",
+            }
+        )
+        missing.append(
+            {
+                "item": "Timeline & launch date",
+                "status": TO_BE_CONFIRMED,
+                "reason": "No desired launch deadline was provided.",
+            }
+        )
+        _add_unique_question(
+            questions,
+            seen_questions,
+            "Timeline",
+            "When would you like the customized website ready to launch?",
+            "Lets the freelancer confirm schedule availability.",
+        )
+
+    deliverables.extend(
+        [
+            {
+                "item": "Base design customization handoff & responsive check",
+                "status": TO_BE_CONFIRMED,
+                "basis": "Final deliverables confirmed once freelancer reviews and sends quotation",
+            },
+            {
+                "item": "Final quotation & timeline approval (freelancer-controlled pricing)",
+                "status": TO_BE_CONFIRMED,
+                "basis": (
+                    f"Base design listed at {design_context.get('currency', 'USD')} "
+                    f"{float(design_context.get('base_price', 0)):.2f} — final customization fee decided by freelancer"
+                ),
+            },
+        ]
+    )
+
+    filled_count = sum(1 for v in cleaned_fields.values() if v)
+    word_count = len(re.findall(r"[A-Za-z0-9]+(?:['’\-][A-Za-z0-9]+)*", combined_request))
+    is_too_brief = word_count < MIN_INFORMATIVE_WORDS
+
+    input_quality = {
+        "status": "too_brief" if is_too_brief else "sufficient",
+        "word_count": word_count,
+        "char_count": len(combined_request),
+        "filled_fields_count": filled_count,
+        "guidance": (
+            [
+                "Specify which colors, fonts, or sections you want changed.",
+                "List any pages to add or remove from the base design.",
+                "Describe extra features (forms, catalog filters, booking, etc.) if needed.",
+                "Share your target timeline and whether your brand assets/copy are ready.",
+            ]
+            if is_too_brief
+            else []
+        ),
+    }
+
+    base_price_str = (
+        f"{design_context.get('currency', 'USD')} "
+        f"{float(design_context.get('base_price', 0)):.2f}"
+    )
+    demo_label = " [DEMO DATA]" if design_context.get("is_demo") else ""
+
+    brief_lines = [
+        "BRIEFREADY DESIGN CUSTOMIZATION BRIEF (DRAFT)",
+        "=" * 44,
+        "Analysis engine: Local rule-based engine (no external LLM connected)",
+        "",
+        "1. Selected Design Reference",
+        f"- Design: {design_context.get('title', 'Unknown')}{demo_label}",
+        f"- Category: {design_context.get('category', 'General')}",
+        f"- Freelancer: {design_context.get('freelancer_name', 'Unknown')}",
+        f"- Freelancer-set base price (read-only): {base_price_str}",
+        f"- Estimated base delivery: {design_context.get('delivery_days', TO_BE_CONFIRMED)} days",
+        "- Final customization quote: To be confirmed by freelancer",
+        "",
+        "2. Original Customization Request",
+        combined_request,
+        "",
+        "3. Confirmed Customization Requirements",
+    ]
+    for item in confirmed:
+        brief_lines.append(f"- [{item['category']}] {item['detail']}")
+    brief_lines.append("")
+
+    brief_lines.append("4. Unclear Requirements (Need Clarification)")
+    if unclear:
+        for item in unclear:
+            brief_lines.append(f"- {item['topic']}: {item['issue']} [{item['current_status']}]")
+    else:
+        brief_lines.append("- None flagged in the provided wording, pending freelancer review.")
+    brief_lines.append("")
+
+    brief_lines.append("5. Missing Decisions (To Be Confirmed)")
+    for item in missing:
+        brief_lines.append(f"- {item['item']}: {item['status']} — {item['reason']}")
+    brief_lines.append("")
+
+    brief_lines.append("6. Customization Deliverables Checklist")
+    for item in deliverables:
+        brief_lines.append(f"- [ ] {item['item']} — {item['status']} ({item['basis']})")
+    brief_lines.append("")
+
+    brief_lines.append("7. Suggested Clarification Questions")
+    for idx, q in enumerate(questions, start=1):
+        brief_lines.append(f"{idx}. [{q['category']}] {q['question']}")
+
+    status = get_ai_service_status()
+    return {
+        "engine": "rule_based_local",
+        "llm_connected": False,
+        "provider_status": status["mode"],
+        "analysis_note": (
+            "Generated by BriefReady's local rule-based customization analyzer. "
+            "No external LLM API is connected. Unspecified items are explicitly marked "
+            '"To be confirmed" and freelancer base pricing remains read-only.'
+        ),
+        "input_quality": input_quality,
+        "detected_context": {
+            "design_title": design_context.get("title"),
+            "design_category": design_context.get("category"),
+            "base_price_display": base_price_str,
+            "budget": budget_status,
+            "timeline": timeline_status,
+            "filled_fields_count": filled_count,
+        },
+        "sections": {
+            "original_request": combined_request,
+            "confirmed_requirements": confirmed,
+            "unclear_requirements": unclear,
+            "missing_decisions": missing,
+            "deliverables_checklist": deliverables,
+            "questions_to_ask_client": questions,
+            "structured_project_brief": "\n".join(brief_lines),
+        },
+    }

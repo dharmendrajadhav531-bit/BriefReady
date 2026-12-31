@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Customize {{ design.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('client.design_detail', design_id=design.id) }}">&larr; Back to {{ design.title }}</a>
+    </nav>
+    <div class="clarify-header-row">
+      <div>
+        <span class="pill pill-purple">
+          <span class="status-dot" aria-hidden="true"></span>
+          Customization Request &middot; Rule-Based AI Analysis
+        </span>
+        <h1>Customize &ldquo;{{ design.title }}&rdquo;</h1>
+        <p>
+          Describe the changes you want—rough or incomplete notes are completely fine. BriefReady analyzes your request without inventing requirements and saves it separately from the freelancer&rsquo;s price.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    <div class="customize-layout">
+      <div class="customize-main">
+        <div class="card card-static clarify-input-card">
+          <div class="clarify-input-head">
+            <div>
+              <h2>Tell us what to customize</h2>
+              <p>Fill in only the fields you know. Blank or vague items will automatically be flagged as <strong>To be confirmed</strong>.</p>
+            </div>
+            <button type="button" id="load-custom-example-btn" class="btn btn-secondary btn-sm">Load Example</button>
+          </div>
+
+          <form
+            id="customize-form"
+            data-design-id="{{ design.id }}"
+            data-analyze-url="{{ url_for('client.api_analyze_customization', design_id=design.id) }}"
+            data-save-url="{{ url_for('client.api_save_customization', design_id=design.id) }}"
+            novalidate
+          >
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="color_changes" class="form-label">Required colour changes</label>
+                <input
+                  id="color_changes"
+                  name="color_changes"
+                  type="text"
+                  class="form-control"
+                  maxlength="{{ max_field_length }}"
+                  placeholder="e.g., Darker navy accents or #102B63 with warm cream"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="font_preferences" class="form-label">Font preferences</label>
+                <input
+                  id="font_preferences"
+                  name="font_preferences"
+                  type="text"
+                  class="form-control"
+                  maxlength="{{ max_field_length }}"
+                  placeholder="e.g., Clean modern sans-serif, Inter, or Poppins"
+                />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="layout_changes" class="form-label">Layout changes</label>
+              <textarea
+                id="layout_changes"
+                name="layout_changes"
+                class="form-control"
+                rows="3"
+                maxlength="{{ max_field_length }}"
+                placeholder="e.g., Make the hero simpler and move featured items higher on the page"
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="pages_changes" class="form-label">Pages to add or remove</label>
+              <textarea
+                id="pages_changes"
+                name="pages_changes"
+                class="form-control"
+                rows="3"
+                maxlength="{{ max_field_length }}"
+                placeholder="e.g., Add an FAQ page; haven't decided if I need a blog yet"
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="features_to_add" class="form-label">Features to add</label>
+              <textarea
+                id="features_to_add"
+                name="features_to_add"
+                class="form-control"
+                rows="3"
+                maxlength="{{ max_field_length }}"
+                placeholder="e.g., Product search and WhatsApp inquiry button"
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="content_changes" class="form-label">Content changes</label>
+              <textarea
+                id="content_changes"
+                name="content_changes"
+                class="form-control"
+                rows="3"
+                maxlength="{{ max_field_length }}"
+                placeholder="e.g., Replace sample copy with my brand story and product photos"
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="reference_url" class="form-label">Reference website URL <span class="muted-note">(optional)</span></label>
+              <input
+                id="reference_url"
+                name="reference_url"
+                type="url"
+                class="form-control"
+                maxlength="{{ max_field_length }}"
+                placeholder="https://example.com"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="additional_instructions" class="form-label">Additional instructions</label>
+              <textarea
+                id="additional_instructions"
+                name="additional_instructions"
+                class="form-control"
+                rows="4"
+                maxlength="{{ max_field_length }}"
+                placeholder="Share any extra goals, rough notes, target launch window, or undecided items..."
+              ></textarea>
+            </div>
+
+            <div class="clarify-toolbar">
+              <span class="clarify-char-count">
+                Engine: <strong>{{ ai_status.engine }}</strong> (no external LLM connected)
+              </span>
+              <div class="clarify-actions">
+                <button type="button" id="custom-reset-btn" class="btn btn-ghost">Reset</button>
+                <button type="submit" id="custom-analyze-btn" class="btn btn-primary btn-lg">
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                  <span class="btn-label">Analyze Customization</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div id="custom-error" class="alert alert-error clarify-alert" role="alert" hidden>
+            <span id="custom-error-text"></span>
+          </div>
+
+          <div id="custom-success" class="alert alert-success clarify-alert" role="status" hidden>
+            <div>
+              <strong id="custom-success-title">Customization request saved.</strong>
+              <span id="custom-success-text"></span>
+              <a id="custom-success-link" href="#" class="btn btn-secondary btn-sm mt-sm">View Saved Request</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="custom-loading" class="clarify-loading-card" role="status" aria-live="polite" hidden>
+          <div class="clarify-loader-ring" aria-hidden="true"></div>
+          <div>
+            <h3>Processing customization request&hellip;</h3>
+            <p>Separating confirmed changes from unclear phrases and missing decisions.</p>
+          </div>
+        </div>
+
+        <div id="custom-results" class="clarify-results" hidden>
+          <div id="custom-brief-warning" class="alert alert-warning" hidden>
+            <div>
+              <strong>Your request is fairly brief.</strong>
+              <span id="custom-brief-warning-text"></span>
+              <ul id="custom-guidance-list"></ul>
+            </div>
+          </div>
+
+          <div class="clarify-results-header">
+            <div>
+              <span class="pill pill-blue" id="custom-engine-badge">Local Rule-Based Analysis</span>
+              <h2>Customization Analysis Report</h2>
+              <p id="custom-analysis-note"></p>
+            </div>
+          </div>
+
+          <div class="clarify-sections-grid">
+            <article class="card card-static clarify-card clarify-span-full">
+              <div class="clarify-card-head">
+                <span class="section-letter">A</span>
+                <div>
+                  <h3>Original Customization Request</h3>
+                  <p>Preserved exactly as submitted from the form fields above.</p>
+                </div>
+              </div>
+              <blockquote id="custom-original" class="original-request-quote"></blockquote>
+            </article>
+
+            <article class="card card-static clarify-card">
+              <div class="clarify-card-head">
+                <span class="section-letter section-letter-success">B</span>
+                <div>
+                  <h3>Confirmed Requirements</h3>
+                  <p>Explicitly provided customization requests.</p>
+                </div>
+                <span class="pill pill-success" id="custom-count-confirmed">0</span>
+              </div>
+              <ul id="custom-confirmed" class="clarify-list"></ul>
+            </article>
+
+            <article class="card card-static clarify-card">
+              <div class="clarify-card-head">
+                <span class="section-letter section-letter-warning">C</span>
+                <div>
+                  <h3>Unclear Requirements</h3>
+                  <p>Vague notes needing clarification before quoting.</p>
+                </div>
+                <span class="pill pill-warning" id="custom-count-unclear">0</span>
+              </div>
+              <ul id="custom-unclear" class="clarify-list"></ul>
+            </article>
+
+            <article class="card card-static clarify-card">
+              <div class="clarify-card-head">
+                <span class="section-letter section-letter-purple">D</span>
+                <div>
+                  <h3>Missing Decisions</h3>
+                  <p>Blank or undecided details labeled <strong>To be confirmed</strong>.</p>
+                </div>
+                <span class="pill pill-purple" id="custom-count-missing">0</span>
+              </div>
+              <ul id="custom-missing" class="clarify-list"></ul>
+            </article>
+
+            <article class="card card-static clarify-card">
+              <div class="clarify-card-head">
+                <span class="section-letter">E</span>
+                <div>
+                  <h3>Customization Deliverables Checklist</h3>
+                  <p>Confirmed edits vs. pending confirmation items.</p>
+                </div>
+                <span class="pill pill-blue" id="custom-count-deliverables">0</span>
+              </div>
+              <ul id="custom-deliverables" class="clarify-list"></ul>
+            </article>
+
+            <article class="card card-static clarify-card clarify-span-full">
+              <div class="clarify-card-head">
+                <span class="section-letter section-letter-navy">F</span>
+                <div>
+                  <h3>Suggested Clarification Questions</h3>
+                  <p>Questions the freelancer should confirm with you before sending a final quote.</p>
+                </div>
+                <span class="pill pill-neutral" id="custom-count-questions">0</span>
+              </div>
+              <ol id="custom-questions" class="clarify-questions-list"></ol>
+            </article>
+
+            <article class="card card-static clarify-card clarify-span-full">
+              <div class="clarify-card-head">
+                <span class="section-letter section-letter-gradient">G</span>
+                <div>
+                  <h3>Structured Project Brief (Editable)</h3>
+                  <p>Review or edit the draft brief, copy it, or save your customization request directly to SQLite.</p>
+                </div>
+                <span id="custom-edited-pill" class="pill pill-neutral" hidden>Edited</span>
+              </div>
+
+              <label for="custom-editable-brief" class="sr-only">Editable structured customization brief</label>
+              <textarea
+                id="custom-editable-brief"
+                class="form-control brief-editor-textarea"
+                rows="18"
+              ></textarea>
+
+              <div class="brief-editor-actions">
+                <span id="custom-copy-status" class="copy-status" role="status" aria-live="polite"></span>
+                <div class="clarify-actions">
+                  <button type="button" id="custom-restore-btn" class="btn btn-ghost btn-sm" hidden>Restore Generated Brief</button>
+                  <button type="button" id="custom-copy-btn" class="btn btn-secondary">Copy Brief</button>
+                  <button type="button" id="custom-save-btn" class="btn btn-primary btn-lg">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    <span class="btn-label">Save Request</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <aside class="customize-sidebar">
+        <div class="card card-static selected-design-card">
+          <div class="selected-design-head">
+            <span class="pill pill-blue">Selected Design</span>
+            {% if design.is_demo %}
+              <span class="pill pill-warning">Demo Data</span>
+            {% endif %}
+          </div>
+          {% if design.preview_image %}
+            <img
+              src="{{ design_image_url(design.preview_image) }}"
+              alt="Preview of {{ design.title }}"
+              class="selected-design-thumb"
+            />
+          {% endif %}
+          <h3>{{ design.title }}</h3>
+          <p class="muted-note">{{ design.category }} &middot; {{ design.freelancer_name }}</p>
+
+          <div class="locked-price-box">
+            <div class="locked-price-label">Freelancer-set base price (read-only)</div>
+            <div class="locked-price-value">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</div>
+            <div class="locked-price-meta">Est. base delivery: {{ design.delivery_days }} days</div>
+          </div>
+
+          <p class="pricing-lock-note">
+            Submitting customizations saves a separate request record in SQLite and cannot modify the freelancer&rsquo;s base price.
+          </p>
+        </div>
+
+        <div class="card card-static">
+          <h3>Need a brief from scratch?</h3>
+          <p>Not sure this design fits yet? Try the standalone requirement clarifier to outline your project first.</p>
+          <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-secondary btn-sm btn-block">Open AI Clarification</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/customize.js') }}"></script>
+{% endblock %}

@@ -9,24 +9,25 @@
       <div>
         <span class="pill ai-pill-on-dark">Client Workspace</span>
         <h1>Welcome, {{ current_user.full_name }}</h1>
-        <p>Your account is authenticated and connected to SQLite. Here is your real-time Stage 1 workspace snapshot.</p>
+        <p>Browse designs, review your saved customization requests, and compare freelancer quotations.</p>
       </div>
       <div class="cta-actions">
         <a href="{{ url_for('client.explore_designs') }}" class="btn btn-on-dark">Explore Designs</a>
+        <a href="{{ url_for('client.client_quotations') }}" class="btn btn-outline-light">My Quotations</a>
       </div>
     </div>
 
     <div class="grid-4 mb-section">
       <div class="stat-card">
-        <div class="stat-label">Submitted Projects</div>
-        <div class="stat-value">{{ metrics.projects }}</div>
-        <div class="stat-meta">Live count from <code>projects</code></div>
+        <div class="stat-label">Saved Customizations</div>
+        <div class="stat-value">{{ metrics.customizations }}</div>
+        <div class="stat-meta">Live count from <code>customization_requests</code></div>
       </div>
 
       <div class="stat-card">
         <div class="stat-label">Pending Quotations</div>
         <div class="stat-value">{{ metrics.pending_quotes }}</div>
-        <div class="stat-meta">Live count from <code>quotations</code></div>
+        <div class="stat-meta"><a href="{{ url_for('client.client_quotations') }}">Compare &amp; respond &rarr;</a></div>
       </div>
 
       <div class="stat-card">
@@ -65,9 +66,39 @@
       </div>
     </div>
 
+    <div class="card card-static mb-section">
+      <h2>Saved Customization Requests</h2>
+      <p>Requests persisted to SQLite when you customize a design while signed in.</p>
+      {% if saved_customizations %}
+        <div class="saved-requests-list mt-md">
+          {% for req in saved_customizations %}
+            <div class="saved-request-row">
+              <div>
+                <strong>{{ req.design_title }}</strong>
+                <div class="clarify-item-meta">
+                  Request #{{ req.id }} &middot; {{ req.design_category }} &middot; {{ req.freelancer_name }} &middot; Base price: {{ req.currency }} {{ "%.2f" | format(req.design_base_price_snapshot) }}
+                </div>
+              </div>
+              <div class="clarify-actions">
+                <span class="pill pill-blue">{{ req.status_label }}</span>
+                {% if req.latest_quote_price is not none %}
+                  <span class="pill {% if req.latest_quote_status == 'accepted' %}pill-success{% elif req.latest_quote_status == 'declined' %}pill-warning{% else %}pill-purple{% endif %}">
+                    {{ req.currency }} {{ "%.2f" | format(req.latest_quote_price) }}
+                  </span>
+                {% endif %}
+                <a href="{{ url_for('client.view_customization_request', request_id=req.id) }}" class="btn btn-secondary btn-sm">Open Request</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted-note mt-sm">No saved customization requests yet. <a href="{{ url_for('client.explore_designs') }}">Explore designs</a> to customize your first template.</p>
+      {% endif %}
+    </div>
+
     <div class="mb-section">
-      <h2>Platform Modules &amp; Stage Status</h2>
-      <p>Only completed Stage 1 capabilities are marked active. Upcoming workflows are clearly labeled.</p>
+      <h2>Platform Modules</h2>
+      <p>Live status of BriefReady client capabilities.</p>
 
       <div class="grid-3 mt-md">
         <article class="card module-card">

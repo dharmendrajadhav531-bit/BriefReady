@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Incoming Requests — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('freelancer.dashboard') }}">&larr; Back to Freelancer Dashboard</a>
+    </nav>
+    <span class="pill pill-purple">Incoming Customization Requests</span>
+    <h1>Client requests for your designs</h1>
+    <p>Review each AI-clarified project brief, update request status, and send versioned quotations. Only requests assigned to your designs appear here.</p>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    <div class="category-filter-row" aria-label="Filter requests by status">
+      <a href="{{ url_for('freelancer.incoming_requests') }}" class="pill {% if not status_filter %}pill-purple{% else %}pill-neutral{% endif %}">All</a>
+      {% for st in allowed_statuses %}
+        <a
+          href="{{ url_for('freelancer.incoming_requests', status=st) }}"
+          class="pill {% if status_filter == st %}pill-purple{% else %}pill-neutral{% endif %}"
+        >{{ status_labels[st] }}</a>
+      {% endfor %}
+    </div>
+
+    {% if requests_list %}
+      <div class="saved-requests-list">
+        {% for req in requests_list %}
+          <article class="card card-static saved-request-row">
+            <div>
+              <div class="detail-badges" style="margin-bottom: 0.45rem;">
+                <span class="pill pill-blue">{{ req.status_label }}</span>
+                <span class="pill pill-neutral">Request #{{ req.id }}</span>
+                {% if req.latest_quote_price is not none %}
+                  <span class="pill {% if req.latest_quote_status == 'accepted' %}pill-success{% elif req.latest_quote_status == 'declined' %}pill-warning{% else %}pill-purple{% endif %}">
+                    Quote: {{ req.currency }} {{ "%.2f" | format(req.latest_quote_price) }} ({{ req.latest_quote_status | capitalize }})
+                  </span>
+                {% endif %}
+              </div>
+              <h2 style="font-size: 1.15rem; margin-bottom: 0.25rem;">{{ req.design_title }}</h2>
+              <div class="clarify-item-meta">
+                Client: <strong>{{ req.client_name }}</strong> &middot;
+                Base Price Snapshot: <strong>{{ req.currency }} {{ "%.2f" | format(req.design_base_price_snapshot) }}</strong> &middot;
+                Received {{ req.created_at }} UTC &middot;
+                {{ req.quote_count }} quote version(s)
+              </div>
+            </div>
+            <div class="clarify-actions">
+              <a href="{{ url_for('freelancer.review_request', request_id=req.id) }}" class="btn btn-primary btn-sm">Review &amp; Quote</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>No matching customization requests</h2>
+        <p>
+          {% if status_filter %}
+            No requests are currently in status &ldquo;{{ status_labels[status_filter] }}&rdquo;.
+          {% else %}
+            Clients have not submitted customization requests for your designs yet.
+          {% endif %}
+        </p>
+        <div class="cta-actions">
+          {% if status_filter %}
+            <a href="{{ url_for('freelancer.incoming_requests') }}" class="btn btn-secondary">Show All Requests</a>
+          {% endif %}
+          <a href="{{ url_for('freelancer.manage_designs') }}" class="btn btn-primary">Manage My Designs</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

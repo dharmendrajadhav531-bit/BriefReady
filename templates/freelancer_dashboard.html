@@ -9,107 +9,166 @@
       <div>
         <span class="pill ai-pill-on-dark">Freelancer Workspace</span>
         <h1>Welcome, {{ current_user.full_name }}</h1>
-        <p>Your freelancer profile record has been initialized in SQLite. Manage future uploads, rates, and quotes from here.</p>
+        <p>Manage your profile, publish designs at your own pricing, review incoming AI-clarified briefs, and send versioned quotations.</p>
       </div>
       <div class="cta-actions">
-        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-on-dark">View Public Catalog</a>
+        <a href="{{ url_for('freelancer.new_design') }}" class="btn btn-on-dark">+ Upload Design</a>
+        <a href="{{ url_for('freelancer.manage_designs') }}" class="btn btn-outline-light">Manage Listings</a>
       </div>
+    </div>
+
+    <div class="workspace-subnav" aria-label="Freelancer workspace navigation">
+      <a href="{{ url_for('freelancer.dashboard') }}" class="pill pill-purple">Overview</a>
+      <a href="{{ url_for('freelancer.edit_profile') }}" class="pill pill-neutral">Edit Profile</a>
+      <a href="{{ url_for('freelancer.manage_designs') }}" class="pill pill-neutral">My Designs ({{ metrics.designs }})</a>
+      <a href="{{ url_for('freelancer.new_design') }}" class="pill pill-neutral">Upload Design</a>
+      <a href="{{ url_for('freelancer.incoming_requests') }}" class="pill pill-neutral">Incoming Requests ({{ metrics.requests }})</a>
+      <a href="{{ url_for('freelancer.quotations_list') }}" class="pill pill-neutral">Quotations ({{ metrics.quotations }})</a>
     </div>
 
     <div class="grid-4 mb-section">
       <div class="stat-card">
-        <div class="stat-label">Uploaded Designs</div>
-        <div class="stat-value">{{ metrics.designs }}</div>
-        <div class="stat-meta">Live count from <code>designs</code></div>
+        <div class="stat-label">Published Designs</div>
+        <div class="stat-value">{{ metrics.published_designs }}</div>
+        <div class="stat-meta">{{ metrics.designs }} total listings in <code>designs</code></div>
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">Project Requests</div>
+        <div class="stat-label">Requests Received</div>
         <div class="stat-value">{{ metrics.requests }}</div>
-        <div class="stat-meta">Live count from <code>projects</code></div>
+        <div class="stat-meta">Customization briefs targeting your work</div>
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">Pending Quotations</div>
-        <div class="stat-value">{{ metrics.pending_quotes }}</div>
-        <div class="stat-meta">Live count from <code>quotations</code></div>
+        <div class="stat-label">Pending Requests</div>
+        <div class="stat-value">{{ metrics.pending_requests }}</div>
+        <div class="stat-meta">Awaiting review, clarification, or quote</div>
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">Client Messages</div>
-        <div class="stat-value">{{ metrics.messages }}</div>
-        <div class="stat-meta">Live count from <code>messages</code></div>
+        <div class="stat-label">Submitted Quotations</div>
+        <div class="stat-value">{{ metrics.quotations }}</div>
+        <div class="stat-meta">{{ metrics.accepted_quotes }} accepted &middot; {{ metrics.pending_quotes }} pending</div>
       </div>
     </div>
 
-    <div class="card card-static mb-section">
-      <h2>Freelancer Profile Record</h2>
-      <p>Automatically created alongside your user account in <code>freelancer_profiles</code>. Profile editing arrives in the next stage.</p>
-      <div class="profile-summary-grid">
-        <div class="profile-field">
-          <div class="profile-field-label">Full Name</div>
-          <div class="profile-field-value">{{ current_user.full_name }}</div>
+    <div class="grid-2 mb-section">
+      <div class="card card-static">
+        <div class="module-card-head">
+          <h2>Profile Completion</h2>
+          <span class="pill {% if completion.percent == 100 %}pill-success{% elif completion.percent >= 50 %}pill-blue{% else %}pill-warning{% endif %}">
+            {{ completion.percent }}% Complete
+          </span>
         </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Email</div>
-          <div class="profile-field-value">{{ current_user.email }}</div>
+        <div class="progress-track mt-sm" role="progressbar" aria-valuenow="{{ completion.percent }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-fill" style="width: {{ completion.percent }}%;"></div>
         </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Availability</div>
-          <div class="profile-field-value">{{ (profile.availability if profile else 'open') | capitalize }}</div>
-        </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Starting Price</div>
-          <div class="profile-field-value">
-            {% if profile and profile.starting_price is not none %}
-              {{ profile.currency }} {{ "%.2f" | format(profile.starting_price) }}
-            {% else %}
-              Not set yet
-            {% endif %}
+        <p class="mt-sm">
+          {{ completion.completed_count }} of {{ completion.total_count }} profile sections completed.
+          {% if completion.missing %}
+            Missing: <strong>{{ completion.missing | join(", ") }}</strong>.
+          {% else %}
+            Your freelancer profile is ready for clients comparing designs.
+          {% endif %}
+        </p>
+        <div class="profile-summary-grid">
+          <div class="profile-field">
+            <div class="profile-field-label">Availability</div>
+            <div class="profile-field-value">{{ (profile.availability if profile else 'open') | capitalize }}</div>
+          </div>
+          <div class="profile-field">
+            <div class="profile-field-label">Starting Price</div>
+            <div class="profile-field-value">
+              {% if profile and profile.starting_price is not none %}
+                {{ profile.currency }} {{ "%.2f" | format(profile.starting_price) }}
+              {% else %}
+                Not set yet
+              {% endif %}
+            </div>
           </div>
         </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Headline</div>
-          <div class="profile-field-value">{{ profile.headline if profile and profile.headline else 'Pending profile setup' }}</div>
-        </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Skills</div>
-          <div class="profile-field-value">{{ profile.skills if profile and profile.skills else 'Pending profile setup' }}</div>
+        <a href="{{ url_for('freelancer.edit_profile') }}" class="btn btn-purple btn-sm mt-md">Edit Freelancer Profile</a>
+      </div>
+
+      <div class="card card-static">
+        <h2>Quick Actions</h2>
+        <p>Jump straight into managing your listings, pricing, and client inquiries.</p>
+        <div class="quick-actions-grid mt-md">
+          <a href="{{ url_for('freelancer.new_design') }}" class="quick-action-tile">
+            <strong>Upload New Design</strong>
+            <span>Add preview image, pages, features, and your price</span>
+          </a>
+          <a href="{{ url_for('freelancer.manage_designs') }}" class="quick-action-tile">
+            <strong>Manage Listings</strong>
+            <span>Edit, publish, unpublish, or delete your designs</span>
+          </a>
+          <a href="{{ url_for('freelancer.incoming_requests') }}" class="quick-action-tile">
+            <strong>Review Requests</strong>
+            <span>Inspect AI-clarified briefs and update status</span>
+          </a>
+          <a href="{{ url_for('freelancer.quotations_list') }}" class="quick-action-tile">
+            <strong>Quotation History</strong>
+            <span>Track pending, revised, accepted, and declined quotes</span>
+          </a>
         </div>
       </div>
     </div>
 
-    <div class="mb-section">
-      <h2>Freelancer Roadmap Status</h2>
-      <p>BriefReady delivers each capability honestly in stages so you always know what is live today.</p>
-
-      <div class="grid-3 mt-md">
-        <article class="card module-card">
-          <div class="module-card-head">
-            <h3>Design Uploads &amp; Pricing</h3>
-            <span class="pill pill-neutral">Next Stage</span>
+    <div class="grid-2">
+      <div class="card card-static">
+        <div class="module-card-head">
+          <h2>Recent Designs</h2>
+          <a href="{{ url_for('freelancer.manage_designs') }}" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        {% if recent_designs %}
+          <div class="saved-requests-list mt-md">
+            {% for d in recent_designs %}
+              <div class="saved-request-row">
+                <div>
+                  <strong>{{ d.title }}</strong>
+                  <div class="clarify-item-meta">
+                    {{ d.category }} &middot; {{ d.currency }} {{ "%.2f" | format(d.base_price) }} &middot; {{ d.request_count }} request(s)
+                  </div>
+                </div>
+                <div class="clarify-actions">
+                  <span class="pill {% if d.is_published %}pill-success{% else %}pill-neutral{% endif %}">
+                    {{ 'Published' if d.is_published else 'Draft' }}
+                  </span>
+                  <a href="{{ url_for('freelancer.edit_design', design_id=d.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+                </div>
+              </div>
+            {% endfor %}
           </div>
-          <p>Upload website designs, set custom base prices, define delivery days, and toggle published visibility in the catalog.</p>
-          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-sm mt-sm">Preview Catalog Page</a>
-        </article>
+        {% else %}
+          <p class="muted-note mt-md">No designs uploaded yet. <a href="{{ url_for('freelancer.new_design') }}">Upload your first design</a> to appear in the public catalog.</p>
+        {% endif %}
+      </div>
 
-        <article class="card module-card">
-          <div class="module-card-head">
-            <h3>Incoming AI Briefs</h3>
-            <span class="pill pill-blue">Clarifier Live</span>
+      <div class="card card-static">
+        <div class="module-card-head">
+          <h2>Recent Incoming Requests</h2>
+          <a href="{{ url_for('freelancer.incoming_requests') }}" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        {% if recent_requests %}
+          <div class="saved-requests-list mt-md">
+            {% for req in recent_requests %}
+              <div class="saved-request-row">
+                <div>
+                  <strong>{{ req.design_title }}</strong>
+                  <div class="clarify-item-meta">
+                    Request #{{ req.id }} &middot; {{ req.client_name }} &middot; Base {{ req.currency }} {{ "%.2f" | format(req.design_base_price_snapshot) }}
+                  </div>
+                </div>
+                <div class="clarify-actions">
+                  <span class="pill pill-blue">{{ req.status_label }}</span>
+                  <a href="{{ url_for('freelancer.review_request', request_id=req.id) }}" class="btn btn-secondary btn-sm">Review</a>
+                </div>
+              </div>
+            {% endfor %}
           </div>
-          <p>Preview how client requests are converted into structured, non-assumed briefs before quoting.</p>
-          <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-secondary btn-sm mt-sm">Try AI Clarifier</a>
-        </article>
-
-        <article class="card module-card">
-          <div class="module-card-head">
-            <h3>Quotations &amp; Chat</h3>
-            <span class="pill pill-neutral">Next Stage</span>
-          </div>
-          <p>Send itemized quotations and collaborate with clients through dedicated <code>/projects</code> and <code>/messages</code> blueprints.</p>
-          <a href="{{ url_for('messages.list_messages') }}" class="btn btn-ghost btn-sm mt-sm">Check Module Endpoint</a>
-        </article>
+        {% else %}
+          <p class="muted-note mt-md">No customization requests received yet. Publish a design so clients can discover and customize it.</p>
+        {% endif %}
       </div>
     </div>
   </div>

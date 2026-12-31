@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}{{ design.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('client.explore_designs') }}">&larr; Back to Explore Designs</a>
+    </nav>
+
+    <div class="detail-title-row">
+      <div>
+        <div class="detail-badges">
+          <span class="pill pill-blue">{{ design.category }}</span>
+          {% if design.is_demo %}
+            <span class="pill pill-warning">Demo Data &middot; Illustrative Sample</span>
+          {% endif %}
+        </div>
+        <h1>{{ design.title }}</h1>
+        <p>{{ design.summary }}</p>
+      </div>
+      <div class="detail-cta-top">
+        <a href="{{ url_for('client.customize_design', design_id=design.id) }}" class="btn btn-primary btn-lg">Customize Design</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container detail-layout">
+    <div class="detail-main">
+      <div class="detail-preview-frame">
+        {% if design.preview_image %}
+          <img
+            src="{{ design_image_url(design.preview_image) }}"
+            alt="Large preview mockup of {{ design.title }}"
+            class="detail-preview-img"
+          />
+        {% else %}
+          <div class="design-preview-fallback">{{ design.category }} Preview</div>
+        {% endif %}
+      </div>
+
+      <article class="card card-static detail-block">
+        <h2>About this design</h2>
+        <p>{{ design.description or design.summary }}</p>
+        {% if design.is_demo %}
+          <p class="detail-demo-note">
+            <strong>Demo listing disclosure:</strong> This design, freelancer profile, and sample base price exist strictly to demonstrate design discovery and customization workflows. They do not represent a real user or commercial quote.
+          </p>
+        {% endif %}
+      </article>
+
+      <div class="grid-2 detail-info-grid">
+        <article class="card card-static detail-block">
+          <h3>Included Pages</h3>
+          {% if design.included_pages %}
+            <ul class="detail-check-list">
+              {% for page in design.included_pages %}
+                <li>{{ page }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted-note">To be confirmed with freelancer.</p>
+          {% endif %}
+        </article>
+
+        <article class="card card-static detail-block">
+          <h3>Included Features</h3>
+          {% if design.features %}
+            <ul class="detail-check-list">
+              {% for feat in design.features %}
+                <li>{{ feat }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted-note">To be confirmed with freelancer.</p>
+          {% endif %}
+        </article>
+      </div>
+
+      <article class="card card-static detail-block">
+        <h3>Technologies</h3>
+        {% if design.technologies %}
+          <div class="skill-chips detail-tech-chips">
+            {% for tech in design.technologies %}
+              <span class="pill pill-neutral">{{ tech }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="muted-note">To be confirmed with freelancer.</p>
+        {% endif %}
+      </article>
+    </div>
+
+    <aside class="detail-sidebar">
+      <div class="card card-static pricing-lock-card">
+        <span class="pill pill-blue">Freelancer-Set Price</span>
+        <div class="pricing-big">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</div>
+        <p class="pricing-sub">
+          Estimated base delivery: <strong>{{ design.delivery_days }} days</strong>
+        </p>
+        <p class="pricing-lock-note">
+          Prices are controlled strictly by the freelancer. Customization requests never overwrite this base price—final pricing for requested changes is confirmed by the freelancer.
+        </p>
+        <a href="{{ url_for('client.customize_design', design_id=design.id) }}" class="btn btn-primary btn-lg btn-block">Customize Design</a>
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-block mt-sm">Compare Other Designs</a>
+      </div>
+
+      <div class="card card-static freelancer-info-card">
+        <span class="pill pill-purple">Freelancer Profile</span>
+        <h3>{{ design.freelancer_name }}</h3>
+        {% if design.freelancer_headline %}
+          <p class="freelancer-headline">{{ design.freelancer_headline }}</p>
+        {% endif %}
+        {% if design.freelancer_bio %}
+          <p>{{ design.freelancer_bio }}</p>
+        {% endif %}
+        <div class="freelancer-meta-row">
+          <span>Availability</span>
+          <strong>{{ design.freelancer_availability | capitalize }}</strong>
+        </div>
+        {% if design.freelancer_experience %}
+          <p class="clarify-item-meta"><strong>Experience:</strong> {{ design.freelancer_experience }}</p>
+        {% endif %}
+        {% if design.freelancer_portfolio_url %}
+          <p class="clarify-item-meta mt-sm">
+            <a href="{{ design.freelancer_portfolio_url }}" target="_blank" rel="noopener noreferrer">View Portfolio &rarr;</a>
+          </p>
+        {% endif %}
+        {% if design.skills_list %}
+          <div class="mt-sm">
+            <div class="profile-field-label">Skills</div>
+            <div class="skill-chips mt-sm">
+              {% for skill in design.skills_list %}
+                <span class="skill-chip">{{ skill }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

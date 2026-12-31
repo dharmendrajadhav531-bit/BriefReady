@@ -11,57 +11,86 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+PLACEHOLDER_SECRET_KEYS = {
+    "",
+    "replace-this-with-a-long-random-secret-key",
+    "change-me",
+    "your-secret-key",
+}
 
-def _resolve_database_path(raw_path: str | None) -> str:
-    """Resolve database path relative to project root if not absolute."""
-    if not raw_path:
-        return str(BASE_DIR / "database" / "briefready.db")
-    candidate = Path(raw_path)
+
+def _resolve_path(raw_path: str | None, default_relative: Path) -> str:
+    """Resolve a path relative to project root if not absolute."""
+    if not raw_path or not raw_path.strip():
+        return str(BASE_DIR / default_relative)
+    candidate = Path(raw_path.strip())
     if candidate.is_absolute():
         return str(candidate)
     return str(BASE_DIR / candidate)
 
 
 def _as_bool(value: str | None, default: bool = False) -> bool:
-    if value is None:
+    if value is None or not value.strip():
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _as_int(value: str | None, default: int, minimum: int = 1) -> int:
+    if value is None or not value.strip():
+        return default
+    try:
+        parsed = int(value.strip())
+        return max(parsed, minimum)
+    except ValueError:
+        return default
 
 
 class Config:
     """Base configuration shared across environments."""
 
     APP_NAME = "BriefReady"
-    STAGE = "Stage 2 — AI Requirement Clarification"
+    STAGE = "Stage 4 — Freelancer Workspace & Quotations"
 
-    # Generates an ephemeral key if SECRET_KEY is not set in local dev.
-    # Set a persistent SECRET_KEY in .env for stable sessions across restarts.
-    SECRET_KEY = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-    HAS_PERSISTENT_SECRET_KEY = bool(os.environ.get("SECRET_KEY"))
+    _RAW_SECRET_KEY = (os.environ.get("SECRET_KEY") or "").strip()
+    HAS_PERSISTENT_SECRET_KEY = _RAW_SECRET_KEY not in PLACEHOLDER_SECRET_KEYS
+    SECRET_KEY = _RAW_SECRET_KEY if HAS_PERSISTENT_SECRET_KEY else secrets.token_hex(32)
 
     DEBUG = _as_bool(os.environ.get("FLASK_DEBUG"), default=False)
     TESTING = False
 
-    DATABASE_PATH = _resolve_database_path(os.environ.get("DATABASE_PATH"))
+    DATABASE_PATH = _resolve_path(
+        os.environ.get("DATABASE_PATH"),
+        Path("database") / "briefready.db",
+    )
+
+    # Reverse proxy support (enable only behind a trusted proxy such as Render/Nginx)
+    TRUST_PROXY_HEADERS = _as_bool(os.environ.get("TRUST_PROXY_HEADERS"), default=False)
 
     # Cookie & session security defaults
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = _as_bool(os.environ.get("SESSION_COOKIE_SECURE"), default=False)
 
-    # AI service integration placeholders (no mock fallback)
+    # AI service integration placeholders (local rule-based engine active by default)
     AI_PROVIDER = (os.environ.get("AI_PROVIDER") or "").strip().lower()
     AI_API_KEY = (os.environ.get("AI_API_KEY") or "").strip()
     AI_MODEL = (os.environ.get("AI_MODEL") or "").strip()
-    AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS") or 30)
+    AI_TIMEOUT_SECONDS = _as_int(os.environ.get("AI_TIMEOUT_SECONDS"), default=30, minimum=1)
 
     # Server defaults
     HOST = os.environ.get("HOST", "127.0.0.1")
-    PORT = int(os.environ.get("PORT", "5000"))
+    PORT = _as_int(os.environ.get("PORT"), default=5000, minimum=1)
 
-    # Upload folder placeholder for future design uploads
-    UPLOAD_FOLDER = str(BASE_DIR / "static" / "uploads")
+    # Upload folder for freelancer website preview images (override via UPLOAD_FOLDER for persistent disks)
+    UPLOAD_FOLDER = _resolve_path(
+        os.environ.get("UPLOAD_FOLDER"),
+        Path("static") / "uploads" / "designs",
+    )
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB limit
+    ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+
+    # Seed clearly labeled sample demo designs for discovery testing
+    ENABLE_DEMO_SEED = _as_bool(os.environ.get("ENABLE_DEMO_SEED"), default=True)
 
 
 class DevelopmentConfig(Config):
@@ -84,8 +113,9 @@ class TestingConfig(Config):
 class ProductionConfig(Config):
     """Production configuration."""
 
+    ENV_IS_PRODUCTION = True
     DEBUG = False
-    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = _as_bool(os.environ.get("SESSION_COOKIE_SECURE"), default=True)
 
 
 CONFIG_BY_NAME = {

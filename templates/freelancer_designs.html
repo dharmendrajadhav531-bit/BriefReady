@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Manage My Designs — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('freelancer.dashboard') }}">&larr; Back to Freelancer Dashboard</a>
+    </nav>
+    <div class="clarify-header-row">
+      <div>
+        <span class="pill pill-purple">Design Management</span>
+        <h1>My website designs</h1>
+        <p>Upload, edit pricing, publish or unpublish, and delete listings. You can only manage designs owned by your account.</p>
+      </div>
+      <div class="clarify-actions">
+        <a href="{{ url_for('freelancer.new_design') }}" class="btn btn-primary btn-lg">+ Upload Design</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    {% if designs %}
+      <div class="grid-3 design-grid">
+        {% for design in designs %}
+          <article class="card design-card">
+            <div class="design-preview-wrap">
+              {% if design.preview_image %}
+                <img
+                  src="{{ design_image_url(design.preview_image) }}"
+                  alt="Preview of {{ design.title }}"
+                  class="design-preview-img"
+                />
+              {% else %}
+                <div class="design-preview-fallback">No Preview</div>
+              {% endif %}
+              <span class="pill {% if design.is_published %}pill-success{% else %}pill-warning{% endif %} design-demo-badge">
+                {{ 'Published' if design.is_published else 'Draft / Unpublished' }}
+              </span>
+            </div>
+
+            <div class="design-card-body">
+              <div class="design-card-top">
+                <span class="pill pill-blue">{{ design.category }}</span>
+                <span class="design-delivery">{{ design.delivery_days }} days &middot; {{ design.request_count }} req.</span>
+              </div>
+
+              <h2 class="design-card-title">{{ design.title }}</h2>
+              <p class="design-card-summary">{{ design.summary }}</p>
+
+              <div class="design-price-row">
+                <div>
+                  <span class="design-price-label">Your Price</span>
+                  <span class="design-price">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</span>
+                </div>
+                {% if design.is_published %}
+                  <a href="{{ url_for('client.design_detail', design_id=design.id) }}" class="btn btn-ghost btn-sm">View Public</a>
+                {% endif %}
+              </div>
+
+              <div class="manage-card-actions">
+                <a href="{{ url_for('freelancer.edit_design', design_id=design.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+
+                <form method="post" action="{{ url_for('freelancer.toggle_publish_design', design_id=design.id) }}" class="inline-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn {% if design.is_published %}btn-ghost{% else %}btn-primary{% endif %} btn-sm btn-block">
+                    {{ 'Unpublish' if design.is_published else 'Publish' }}
+                  </button>
+                </form>
+
+                <form
+                  method="post"
+                  action="{{ url_for('freelancer.delete_design_route', design_id=design.id) }}"
+                  class="inline-form"
+                  data-confirm="Delete '{{ design.title }}'? This will also remove associated customization requests."
+                >
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-danger-outline btn-sm btn-block">Delete</button>
+                </form>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>No designs uploaded yet</h2>
+        <p>Upload your first website design with a real preview image and set your own price to start receiving client customization requests.</p>
+        <a href="{{ url_for('freelancer.new_design') }}" class="btn btn-primary btn-lg">+ Upload Your First Design</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -11,9 +11,11 @@ venv/
 .venv/
 env/
 
-# Environment variables
+# Environment variables & secrets
 .env
 .env.local
+.env.*
+!.env.example
 
 # SQLite database files
 database/*.db
@@ -21,6 +23,10 @@ database/*.db-shm
 database/*.db-wal
 *.sqlite
 *.sqlite3
+
+# User-uploaded design preview images (keep folder placeholder)
+static/uploads/designs/*
+!static/uploads/designs/.gitkeep
 
 # IDE / OS
 .vscode/

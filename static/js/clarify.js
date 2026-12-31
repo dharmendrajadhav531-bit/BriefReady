@@ -1,42 +1,10 @@
-/* BriefReady Stage 2 — AI Requirement Clarification Client Logic */
-
 (function () {
   "use strict";
 
+  const { el, clearNode, copyText } = window.BriefReadyUI;
   const API_URL = "/api/ai/clarify";
   const SAMPLE_REQUEST =
     "I need a modern website for my clothing business. Customers should browse products and contact me. I haven't decided my budget or how many pages I need.";
-
-  function el(tag, className, text) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined && text !== null) node.textContent = String(text);
-    return node;
-  }
-
-  function clearNode(node) {
-    while (node.firstChild) {
-      node.removeChild(node.firstChild);
-    }
-  }
-
-  function fallbackCopyText(text) {
-    const temp = document.createElement("textarea");
-    temp.value = text;
-    temp.setAttribute("readonly", "");
-    temp.style.position = "fixed";
-    temp.style.left = "-9999px";
-    document.body.appendChild(temp);
-    temp.select();
-    let ok = false;
-    try {
-      ok = document.execCommand("copy");
-    } catch (_err) {
-      ok = false;
-    }
-    document.body.removeChild(temp);
-    return ok;
-  }
 
   document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("clarify-form");
@@ -347,17 +315,7 @@
         return;
       }
 
-      let copied = false;
-      if (navigator.clipboard && window.isSecureContext) {
-        try {
-          await navigator.clipboard.writeText(content);
-          copied = true;
-        } catch (_err) {
-          copied = fallbackCopyText(content);
-        }
-      } else {
-        copied = fallbackCopyText(content);
-      }
+      const copied = await copyText(content);
 
       if (copied) {
         copyStatus.textContent = "Project brief copied to clipboard.";

@@ -8,7 +8,7 @@
     <div>
       <span class="pill pill-purple">
         <span class="status-dot" aria-hidden="true"></span>
-        {{ app_stage }} &middot; Real Flask + SQLite Foundation
+        {{ app_stage }}
       </span>
 
       <h1 class="hero-title">
@@ -93,7 +93,7 @@
       </div>
 
       <p class="workflow-footnote">
-        Honest preview: Local rule-based requirement clarification is live on <a href="{{ url_for('clarify.clarify_page') }}">/clarify</a>. No external LLM is pretended to be connected.
+        Local rule-based requirement clarification is live on <a href="{{ url_for('clarify.clarify_page') }}">/clarify</a>. No external LLM API is connected.
       </p>
     </aside>
   </div>
@@ -171,7 +171,7 @@
             <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
             </svg>
-            <span>Turn rough ideas into well-scoped project briefs once live AI clarification is connected.</span>
+            <span>Turn rough ideas into structured, editable project briefs using the local rule-based analyzer.</span>
           </li>
           <li>
             <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -225,13 +225,13 @@
   <div class="container">
     <div class="ai-showcase">
       <div>
-        <span class="pill ai-pill-on-dark">Modular AI Architecture</span>
-        <h2>Requirement clarification designed for real AI—not fake demos</h2>
+        <span class="pill ai-pill-on-dark">Rule-Based Clarification Engine</span>
+        <h2>Structured requirement clarification without guesswork</h2>
         <p>
-          In BriefReady, clients start with raw goals like &ldquo;a modern booking site for my clinic.&rdquo; The backend AI service is isolated inside its own Python module so you can plug in OpenAI, Gemini, or Anthropic without rewriting routes or templates.
+          Clients start with raw goals like &ldquo;a modern website for my clothing business.&rdquo; BriefReady runs a local, deterministic Python rule engine inside <code>services/ai_service.py</code> to separate confirmed details from unclear wording and mark unknown decisions as <strong>To be confirmed</strong>.
         </p>
         <p>
-          When connected in the next stage, it will produce structured page lists, functional requirements, customization notes, timeline risks, and follow-up questions before a freelancer quotes.
+          No external LLM is connected yet. The service keeps provider settings strictly server-side so OpenAI, Gemini, or Anthropic can be integrated later without rewriting routes or templates.
         </p>
         <div class="hero-actions mt-md">
           <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-on-dark">Open AI Clarifier</a>
@@ -257,8 +257,8 @@
           <span class="ai-spec-value">{{ ai_status.supported_providers | join(", ") }}</span>
         </div>
         <div class="ai-spec-row">
-          <span class="ai-spec-label">Mock Responses</span>
-          <span class="ai-spec-value">disabled (strict)</span>
+          <span class="ai-spec-label">External LLM Connected</span>
+          <span class="ai-spec-value">{{ "yes" if ai_status.llm_connected else "no (local rules)" }}</span>
         </div>
         <div class="ai-note">
           <strong>Runtime note:</strong> {{ ai_status.message }}
@@ -271,9 +271,9 @@
 <section class="section">
   <div class="container">
     <div class="cta-band">
-      <h2>Ready to explore the BriefReady foundation?</h2>
+      <h2>Ready to turn your next website idea into a clear brief?</h2>
       <p>
-        Create a Client or Freelancer account backed by SQLite today, inspect the live catalog structure ({{ catalog_count }} published designs), and prepare for Stage 2 uploads and AI briefs.
+        Browse {{ catalog_count }} published website designs, run the local rule-based requirement analyzer, or register as a Client or Freelancer to manage customizations and quotations.
       </p>
       <div class="cta-actions">
         <a href="{{ url_for('auth.register', role='client') }}" class="btn btn-primary btn-lg">Start as Client</a>

@@ -6,9 +6,10 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from flask import Flask, g, jsonify, render_template, request
+from flask import Flask, abort, g, jsonify, render_template, request, send_from_directory, url_for
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-from config import get_config
+from config import PLACEHOLDER_SECRET_KEYS, get_config
 from database.db import check_db_health, init_db, register_db_commands
 from models.design import DESIGN_CATEGORIES, count_published_designs
 from routes.auth import auth_bp, dashboard_url_for_role, get_csrf_token, load_logged_in_user
@@ -30,10 +31,25 @@ def create_app(
     if config_overrides:
         app.config.update(config_overrides)
 
+    # Ensure production deployments never boot silently with a missing or placeholder SECRET_KEY.
+    if app.config.get("ENV_IS_PRODUCTION") and not app.testing:
+        secret = str(app.config.get("SECRET_KEY") or "").strip()
+        has_env_secret = bool(app.config.get("HAS_PERSISTENT_SECRET_KEY")) or (
+            config_overrides is not None and "SECRET_KEY" in config_overrides
+        )
+        if not has_env_secret or secret in PLACEHOLDER_SECRET_KEYS or len(secret) < 16:
+            raise RuntimeError(
+                "Production mode requires a strong persistent SECRET_KEY environment variable "
+                "(at least 16 characters, not a placeholder)."
+            )
+
     if not app.config.get("HAS_PERSISTENT_SECRET_KEY") and not app.testing:
         app.logger.warning(
             "SECRET_KEY is not set in environment/.env; using an ephemeral key for this session."
         )
+
+    if app.config.get("TRUST_PROXY_HEADERS"):
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)  # type: ignore[method-assign]
 
     register_db_commands(app)
     init_db(app)
@@ -57,6 +73,23 @@ def create_app(
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
 
+    def _design_image_url(relative_path: str | None) -> str:
+        """Resolve demo static assets and uploaded images (even from an external UPLOAD_FOLDER)."""
+        if not relative_path:
+            return ""
+        cleaned = str(relative_path).replace("\\", "/").lstrip("/")
+        if cleaned.startswith("uploads/designs/"):
+            filename = cleaned.split("/", 2)[-1]
+            return url_for("serve_uploaded_design", filename=filename)
+        return url_for("static", filename=cleaned)
+
+    @app.route("/uploads/designs/<path:filename>")
+    def serve_uploaded_design(filename: str) -> Any:
+        """Serve validated uploaded preview images from UPLOAD_FOLDER safely."""
+        if "/" in filename or "\\" in filename or ".." in filename:
+            abort(404)
+        return send_from_directory(app.config["UPLOAD_FOLDER"], filename)
+
     @app.context_processor
     def _inject_template_context() -> dict[str, Any]:
         return {
@@ -66,6 +99,7 @@ def create_app(
             "current_user": g.get("user"),
             "csrf_token": get_csrf_token,
             "dashboard_url_for_role": dashboard_url_for_role,
+            "design_image_url": _design_image_url,
         }
 
     @app.route("/")
@@ -131,6 +165,14 @@ def create_app(
             404,
             "Page not found",
             "We could not find the page you requested. Use the navigation bar to head back.",
+        )
+
+    @app.errorhandler(413)
+    def handle_413(_error: Any) -> Any:
+        return _render_error(
+            413,
+            "File too large",
+            "Uploaded preview images must be 5 MB or smaller. Please compress the image and try again.",
         )
 
     @app.errorhandler(500)

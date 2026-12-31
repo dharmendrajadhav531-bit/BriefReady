@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Review Request #{{ record.id }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('freelancer.incoming_requests') }}">&larr; Back to Incoming Requests</a>
+    </nav>
+    <div class="clarify-header-row">
+      <div>
+        <div class="detail-badges">
+          <span class="pill pill-blue">{{ record.status_label }}</span>
+          <span class="pill pill-neutral">Request #{{ record.id }}</span>
+          <span class="pill pill-purple">{{ record.design_category }}</span>
+        </div>
+        <h1>{{ record.design_title }}</h1>
+        <p>
+          Submitted by <strong>{{ record.client_name or 'Guest Client' }}</strong>
+          {% if record.client_email %}({{ record.client_email }}){% endif %}
+          on {{ record.created_at }} UTC. Base price snapshot: <strong>{{ record.currency }} {{ "%.2f" | format(record.design_base_price_snapshot) }}</strong>.
+        </p>
+      </div>
+
+      <form method="post" action="{{ url_for('freelancer.update_request_status_route', request_id=record.id) }}" class="status-update-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <label for="status-select" class="sr-only">Update request status</label>
+        <select id="status-select" name="status" class="form-control">
+          {% for st in allowed_statuses %}
+            <option value="{{ st }}" {% if record.status == st or (st == 'received' and record.status == 'submitted') or (st == 'reviewing' and record.status == 'in_review') %}selected{% endif %}>
+              {{ status_labels[st] }}
+            </option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm">Update Status</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container customize-layout">
+    <div class="customize-main">
+      <article class="card card-static clarify-card">
+        <div class="clarify-card-head">
+          <span class="section-letter">A</span>
+          <div>
+            <h3>Client&rsquo;s Original Customization Request</h3>
+            <p>Preserved verbatim from the client&rsquo;s submission.</p>
+          </div>
+        </div>
+        <blockquote class="original-request-quote">{{ record.combined_request }}</blockquote>
+      </article>
+
+      {% set sections = record.analysis.sections if record.analysis and record.analysis.sections else None %}
+      {% if sections %}
+        <div class="grid-2">
+          <article class="card card-static clarify-card">
+            <div class="clarify-card-head">
+              <span class="section-letter section-letter-success">B</span>
+              <div>
+                <h3>Confirmed Requirements</h3>
+              </div>
+              <span class="pill pill-success">{{ sections.confirmed_requirements | length }}</span>
+            </div>
+            <ul class="clarify-list">
+              {% for item in sections.confirmed_requirements %}
+                <li class="clarify-item">
+                  <div class="clarify-item-top">
+                    <span class="pill pill-success">{{ item.category }}</span>
+                    <strong>{{ item.detail }}</strong>
+                  </div>
+                </li>
+              {% else %}
+                <li class="clarify-item clarify-item-empty">None confirmed yet.</li>
+              {% endfor %}
+            </ul>
+          </article>
+
+          <article class="card card-static clarify-card">
+            <div class="clarify-card-head">
+              <span class="section-letter section-letter-warning">C</span>
+              <div>
+                <h3>Unclear Requirements</h3>
+              </div>
+              <span class="pill pill-warning">{{ sections.unclear_requirements | length }}</span>
+            </div>
+            <ul class="clarify-list">
+              {% for item in sections.unclear_requirements %}
+                <li class="clarify-item">
+                  <div class="clarify-item-top">
+                    <strong>{{ item.topic }}</strong>
+                    <span class="pill pill-warning">{{ item.current_status }}</span>
+                  </div>
+                  <p class="clarify-item-desc">{{ item.issue }}</p>
+                </li>
+              {% else %}
+                <li class="clarify-item clarify-item-empty">No unclear items flagged.</li>
+              {% endfor %}
+            </ul>
+          </article>
+        </div>
+
+        <article class="card card-static clarify-card">
+          <div class="clarify-card-head">
+            <span class="section-letter section-letter-purple">D</span>
+            <div>
+              <h3>Missing Decisions</h3>
+              <p>Confirm these with the client before locking final scope.</p>
+            </div>
+            <span class="pill pill-purple">{{ sections.missing_decisions | length }}</span>
+          </div>
+          <ul class="clarify-list">
+            {% for item in sections.missing_decisions %}
+              <li class="clarify-item">
+                <div class="clarify-item-top">
+                  <strong>{{ item.item }}</strong>
+                  <span class="pill pill-purple">{{ item.status }}</span>
+                </div>
+                <p class="clarify-item-desc">{{ item.reason }}</p>
+              </li>
+            {% else %}
+              <li class="clarify-item clarify-item-empty">No missing decisions flagged.</li>
+            {% endfor %}
+          </ul>
+        </article>
+
+        <article class="card card-static clarify-card">
+          <div class="clarify-card-head">
+            <span class="section-letter section-letter-navy">F</span>
+            <div>
+              <h3>Clarification Questions</h3>
+            </div>
+            <span class="pill pill-neutral">{{ sections.questions_to_ask_client | length }}</span>
+          </div>
+          <ol class="clarify-questions-list" style="grid-template-columns: 1fr;">
+            {% for q in sections.questions_to_ask_client %}
+              <li class="clarify-question-item">
+                <span class="question-num">{{ loop.index }}</span>
+                <div class="question-body">
+                  <span class="pill pill-blue">{{ q.category }}</span>
+                  <strong class="question-text mt-sm">{{ q.question }}</strong>
+                  <p class="clarify-item-meta">Why it matters: {{ q.why_it_matters }}</p>
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        </article>
+      {% endif %}
+
+      <article class="card card-static clarify-card">
+        <div class="clarify-card-head">
+          <span class="section-letter section-letter-gradient">G</span>
+          <div>
+            <h3>Client&rsquo;s Submitted Structured Brief</h3>
+            <p>Edited and saved by the client with this request.</p>
+          </div>
+        </div>
+        <pre class="saved-brief-pre">{{ record.structured_brief }}</pre>
+      </article>
+    </div>
+
+    <aside class="customize-sidebar">
+      <div class="card card-static selected-design-card">
+        <span class="pill pill-purple">Submit / Revise Quotation</span>
+        <h3 class="mt-sm">
+          {% if latest_quote %}Revise Quote (creates v{{ latest_quote.version_number + 1 }}){% else %}Create Quotation v1{% endif %}
+        </h3>
+        <p class="muted-note">
+          Only you control your quotation price. Submitting an update preserves earlier quote versions in history.
+        </p>
+
+        {% if not can_quote %}
+          <div class="alert alert-success">
+            <span>The client accepted quotation v{{ latest_quote.version_number }} ({{ latest_quote.currency }} {{ "%.2f" | format(latest_quote.price) }}). Accepted agreements cannot be overwritten.</span>
+          </div>
+        {% else %}
+          {% if quote_errors %}
+            <div class="alert alert-error" role="alert">
+              <ul>
+                {% for err in quote_errors %}
+                  <li>{{ err }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+          <form method="post" action="{{ url_for('freelancer.submit_quotation', request_id=record.id) }}" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label for="quote-price" class="form-label">Quoted price *</label>
+                <input
+                  id="quote-price"
+                  name="price"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="form-control"
+                  value="{{ quote_form.price_raw }}"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="quote-currency" class="form-label">Currency</label>
+                <select id="quote-currency" name="currency" class="form-control">
+                  {% for curr in currencies %}
+                    <option value="{{ curr }}" {% if quote_form.currency == curr %}selected{% endif %}>{{ curr }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-delivery" class="form-label">Estimated delivery (days) *</label>
+              <input
+                id="quote-delivery"
+                name="delivery_days"
+                type="number"
+                min="1"
+                max="365"
+                step="1"
+                class="form-control"
+                value="{{ quote_form.delivery_days_raw }}"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="quote-scope" class="form-label">Work scope *</label>
+              <textarea
+                id="quote-scope"
+                name="work_scope"
+                class="form-control"
+                rows="3"
+                placeholder="Summarize exactly what is included in this quotation."
+                required
+              >{{ quote_form.work_scope }}</textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-deliverables" class="form-label">Included deliverables</label>
+              <textarea
+                id="quote-deliverables"
+                name="included_deliverables"
+                class="form-control"
+                rows="3"
+                placeholder="Pages, responsive testing, deployment, etc."
+              >{{ quote_form.included_deliverables }}</textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-exclusions" class="form-label">Exclusions</label>
+              <textarea
+                id="quote-exclusions"
+                name="exclusions"
+                class="form-control"
+                rows="2"
+                placeholder="Items not covered (e.g., paid stock photos, hosting fees)."
+              >{{ quote_form.exclusions }}</textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="quote-notes" class="form-label">Additional notes</label>
+              <textarea
+                id="quote-notes"
+                name="additional_notes"
+                class="form-control"
+                rows="2"
+                placeholder="Milestone schedule, questions, or validity window."
+              >{{ quote_form.additional_notes }}</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">
+              {% if latest_quote %}Submit Revised Quote (v{{ latest_quote.version_number + 1 }}){% else %}Submit Quotation{% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </div>
+
+      <div class="card card-static">
+        <h3>Quotation History ({{ quotations | length }})</h3>
+        {% if quotations %}
+          <ul class="clarify-list mt-sm">
+            {% for q in quotations %}
+              <li class="clarify-item">
+                <div class="clarify-item-top">
+                  <strong>v{{ q.version_number }} &middot; {{ q.currency }} {{ "%.2f" | format(q.price) }}</strong>
+                  <span class="pill {% if q.status == 'accepted' %}pill-success{% elif q.status == 'declined' %}pill-warning{% elif q.status == 'superseded' %}pill-neutral{% else %}pill-blue{% endif %}">
+                    {{ q.status | capitalize }}
+                  </span>
+                </div>
+                <div class="clarify-item-meta">{{ q.delivery_days }} days &middot; {{ q.created_at }} UTC</div>
+                <p class="clarify-item-desc mt-sm">{{ q.work_scope }}</p>
+                {% if q.client_response_note %}
+                  <div class="clarify-item-meta mt-sm"><strong>Client note:</strong> {{ q.client_response_note }}</div>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted-note mt-sm">No quotations submitted yet for this request.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}My Quotations — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('freelancer.dashboard') }}">&larr; Back to Freelancer Dashboard</a>
+    </nav>
+    <span class="pill pill-purple">Quotation History</span>
+    <h1>Submitted quotations</h1>
+    <p>Track all quotation versions you have sent across your incoming customization requests.</p>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    {% if quotations %}
+      <div class="saved-requests-list">
+        {% for q in quotations %}
+          <article class="card card-static saved-request-row">
+            <div>
+              <div class="detail-badges" style="margin-bottom: 0.45rem;">
+                <span class="pill {% if q.status == 'accepted' %}pill-success{% elif q.status == 'declined' %}pill-warning{% elif q.status == 'superseded' %}pill-neutral{% else %}pill-blue{% endif %}">
+                  {{ q.status | capitalize }}
+                </span>
+                <span class="pill pill-neutral">v{{ q.version_number }} {% if q.is_latest %}(Latest){% endif %}</span>
+                <span class="pill pill-purple">{{ q.currency }} {{ "%.2f" | format(q.price) }}</span>
+              </div>
+              <h2 style="font-size: 1.1rem; margin-bottom: 0.25rem;">{{ q.design_title }}</h2>
+              <div class="clarify-item-meta">
+                Request #{{ q.customization_request_id }} &middot; Client: {{ q.client_name }} &middot; {{ q.delivery_days }} days &middot; {{ q.created_at }} UTC
+              </div>
+              <p class="clarify-item-desc mt-sm">{{ q.work_scope }}</p>
+            </div>
+            <div class="clarify-actions">
+              <a href="{{ url_for('freelancer.review_request', request_id=q.customization_request_id) }}" class="btn btn-secondary btn-sm">Open Request</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>No quotations submitted yet</h2>
+        <p>Open an incoming customization request to review the client brief and submit your first quotation.</p>
+        <a href="{{ url_for('freelancer.incoming_requests') }}" class="btn btn-primary">View Incoming Requests</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

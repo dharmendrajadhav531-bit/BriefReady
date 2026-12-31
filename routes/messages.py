@@ -1,4 +1,4 @@
-"""Messages blueprint (modular entry point for Stage 2+ collaboration chat)."""
+"""Messages blueprint reserved for future client-freelancer chat threads."""
 
 from __future__ import annotations
 
@@ -14,15 +14,15 @@ messages_bp = Blueprint("messages", __name__, url_prefix="/messages")
 @messages_bp.route("/", methods=["GET"])
 @login_required
 def list_messages() -> Any:
-    """Return honest Stage 1 readiness metadata for the messaging module."""
+    """Return status metadata for the upcoming messaging module."""
     return (
         jsonify(
             {
                 "module": "messages",
-                "status": "stage_1_foundation",
+                "status": "planned",
                 "message": (
-                    "Client-freelancer messaging threads and quotation discussions are scheduled "
-                    "for a future stage. The SQLite messages table is initialized and ready."
+                    "Client-freelancer messaging threads are not implemented yet. "
+                    "The SQLite messages table is initialized."
                 ),
                 "user_role": g.user["role"],
             }

@@ -2218,3 +2218,640 @@ textarea {
     flex: 1 1 auto;
   }
 }
+
+/* ==========================================================================
+   Stage 3 — Website Design Discovery, Details & Customization Styles
+   ========================================================================== */
+
+.explore-section {
+  padding-top: 2.25rem;
+}
+
+.demo-banner {
+  margin-bottom: 1.25rem;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.category-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 2rem;
+}
+
+.category-filter-row a:hover {
+  border-color: var(--brand-royal);
+}
+
+.design-grid {
+  align-items: stretch;
+}
+
+.design-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.design-preview-link {
+  display: block;
+}
+
+.design-preview-wrap {
+  position: relative;
+  aspect-ratio: 800 / 520;
+  overflow: hidden;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.design-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 280ms ease;
+}
+
+.design-card:hover .design-preview-img {
+  transform: scale(1.03);
+}
+
+.design-preview-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.design-demo-badge {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  backdrop-filter: blur(8px);
+}
+
+.design-card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.35rem 1.4rem 1.4rem;
+}
+
+.design-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.design-delivery {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.design-card-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin-bottom: 0.45rem;
+}
+
+.design-card-title a {
+  color: var(--text-primary);
+}
+
+.design-card-title a:hover {
+  color: var(--brand-royal);
+}
+
+.design-card-summary {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  flex: 1;
+}
+
+.design-freelancer-box {
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 1rem;
+}
+
+.design-freelancer-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.4rem;
+}
+
+.skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.skill-chip {
+  display: inline-block;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.design-price-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.design-price-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.design-price-row .design-price {
+  font-size: 1.25rem;
+}
+
+.design-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 0.55rem;
+}
+
+/* Design Details Page */
+
+.detail-header {
+  padding-top: 2rem;
+}
+
+.breadcrumb {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.detail-title-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.detail-section {
+  padding-top: 2.25rem;
+}
+
+.detail-layout,
+.customize-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.85fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.detail-main,
+.detail-sidebar,
+.customize-main,
+.customize-sidebar {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.detail-preview-frame {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.detail-preview-img {
+  width: 100%;
+  display: block;
+}
+
+.detail-block h2,
+.detail-block h3 {
+  margin-bottom: 0.75rem;
+}
+
+.detail-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.detail-check-list li {
+  position: relative;
+  padding-left: 1.55rem;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+}
+
+.detail-check-list li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  color: var(--brand-royal);
+  font-weight: 800;
+}
+
+.detail-demo-note {
+  margin: 1rem 0 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+  font-size: 0.86rem;
+}
+
+.detail-tech-chips {
+  gap: 0.55rem;
+}
+
+.pricing-lock-card {
+  border-top: 4px solid var(--brand-royal);
+}
+
+.pricing-big {
+  font-size: 2.1rem;
+  font-weight: 800;
+  color: var(--brand-navy);
+  margin: 0.75rem 0 0.25rem;
+  letter-spacing: -0.02em;
+}
+
+[data-theme="dark"] .pricing-big {
+  color: #FFFFFF;
+}
+
+.pricing-sub {
+  font-size: 0.92rem;
+  margin-bottom: 0.85rem;
+}
+
+.pricing-lock-note {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 1.25rem;
+}
+
+.freelancer-info-card h3 {
+  margin-top: 0.85rem;
+  margin-bottom: 0.3rem;
+}
+
+.freelancer-headline {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--brand-purple);
+  margin-bottom: 0.65rem;
+}
+
+[data-theme="dark"] .freelancer-headline {
+  color: #C4B5FD;
+}
+
+.freelancer-meta-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.65rem 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.9rem;
+  margin-bottom: 0.75rem;
+}
+
+.muted-note {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+/* Customize Page Sidebar */
+
+.selected-design-card {
+  border-top: 4px solid var(--brand-purple);
+}
+
+.selected-design-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.selected-design-thumb {
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 0.9rem;
+}
+
+.selected-design-card h3 {
+  margin-bottom: 0.25rem;
+}
+
+.locked-price-box {
+  padding: 0.95rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--brand-light-blue);
+  border: 1px solid var(--info-border);
+  margin: 0.85rem 0;
+}
+
+.locked-price-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--brand-navy);
+}
+
+[data-theme="dark"] .locked-price-label {
+  color: #93C5FD;
+}
+
+.locked-price-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--brand-navy);
+  margin: 0.2rem 0;
+}
+
+[data-theme="dark"] .locked-price-value {
+  color: #FFFFFF;
+}
+
+.locked-price-meta {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+/* Saved Request View & Dashboard List */
+
+.saved-stat-text {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--brand-navy);
+  line-height: 1.25;
+}
+
+[data-theme="dark"] .saved-stat-text {
+  color: #FFFFFF;
+}
+
+.saved-brief-pre {
+  margin: 0;
+  padding: 1.15rem 1.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-x: auto;
+}
+
+.saved-requests-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.saved-request-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 1024px) {
+  .detail-layout,
+  .customize-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .design-card-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Stage 4 — Freelancer Workspace, Uploads & Quotation Management Styles
+   ========================================================================== */
+
+.workspace-subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-bottom: 1.75rem;
+}
+
+.progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-muted);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--brand-royal), var(--brand-purple));
+  transition: width 260ms ease;
+}
+
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.quick-action-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  transition: border-color var(--transition-fast), transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.quick-action-tile:hover {
+  border-color: var(--brand-royal);
+  background: var(--brand-light-blue);
+  transform: translateY(-1px);
+  color: var(--brand-navy);
+}
+
+[data-theme="dark"] .quick-action-tile:hover {
+  color: #FFFFFF;
+}
+
+.quick-action-tile strong {
+  font-size: 0.94rem;
+}
+
+.quick-action-tile span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.manage-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.btn-danger-outline {
+  background: transparent;
+  color: var(--error-text);
+  border: 1px solid var(--error-border);
+}
+
+.btn-danger-outline:hover {
+  background: var(--error-bg);
+  color: var(--error-text);
+  border-color: var(--error-text);
+}
+
+.current-preview-box {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  margin-bottom: 0.75rem;
+}
+
+.current-preview-thumb {
+  width: 120px;
+  height: 78px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.checkbox-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand-royal);
+}
+
+.status-update-form {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.status-update-form .form-control {
+  min-width: 190px;
+  padding: 0.5rem 0.75rem;
+}
+
+.quote-compare-card.is-accepted {
+  border: 2px solid var(--success-border);
+}
+
+.quote-section {
+  margin-top: 0.9rem;
+}
+
+.quote-section h4 {
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.quote-section p {
+  font-size: 0.93rem;
+  margin: 0;
+}
+
+.quote-response-note {
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.88rem;
+}
+
+@media (max-width: 600px) {
+  .quick-actions-grid,
+  .manage-card-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .status-update-form {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+}
