@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container">
+    <div class="auth-shell">
+      <aside class="auth-aside">
+        <div>
+          <span class="pill ai-pill-on-dark">Get Started</span>
+          <h2>Choose your role and launch your workspace</h2>
+          <p>
+            Every BriefReady account is stored securely in SQLite with a salted password hash and routed to its dedicated dashboard.
+          </p>
+          <ul class="auth-aside-list">
+            <li>&#10003; Clients explore designs &amp; prepare briefs</li>
+            <li>&#10003; Freelancers showcase work &amp; set prices</li>
+            <li>&#10003; Clean schema ready for Stage 2+ features</li>
+          </ul>
+        </div>
+        <div class="auth-aside-footer" id="role-context-hint">
+          Client accounts unlock design discovery, AI requirement briefs (upcoming), and freelancer quotes.
+        </div>
+      </aside>
+
+      <div class="auth-card">
+        <h1>Create your account</h1>
+        <p class="auth-subtitle">Select whether you&rsquo;re hiring for a website or offering design services.</p>
+
+        {% if errors %}
+          <div class="alert alert-error" role="alert">
+            <div>
+              <strong>Please review the fields below:</strong>
+              <ul>
+                {% for error in errors %}
+                  <li>{{ error }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+        {% endif %}
+
+        <form method="post" action="{{ url_for('auth.register') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <fieldset class="form-group" style="border: 0; padding: 0; margin: 0 0 1.25rem;">
+            <legend class="form-label">Select your role</legend>
+            <div class="role-selector">
+              <label class="role-option">
+                <input
+                  type="radio"
+                  name="role"
+                  value="client"
+                  {% if form_data.role == 'client' %}checked{% endif %}
+                />
+                <span class="role-option-box">
+                  <strong>Client</strong>
+                  <span>Discover designs &amp; submit project briefs</span>
+                </span>
+              </label>
+
+              <label class="role-option role-option-purple">
+                <input
+                  type="radio"
+                  name="role"
+                  value="freelancer"
+                  {% if form_data.role == 'freelancer' %}checked{% endif %}
+                />
+                <span class="role-option-box">
+                  <strong>Freelancer</strong>
+                  <span>Publish work, set prices &amp; send quotes</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="form-group">
+            <label for="register-name" class="form-label">Full name</label>
+            <input
+              id="register-name"
+              name="full_name"
+              type="text"
+              class="form-control"
+              placeholder="Aarav Mehta"
+              value="{{ form_data.full_name }}"
+              autocomplete="name"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="register-email" class="form-label">Email address</label>
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              class="form-control"
+              placeholder="you@example.com"
+              value="{{ form_data.email }}"
+              autocomplete="email"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="register-password" class="form-label">Password</label>
+            <div class="password-field">
+              <input
+                id="register-password"
+                name="password"
+                type="password"
+                class="form-control"
+                placeholder="At least 8 characters"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button type="button" class="password-toggle" data-toggle-password="register-password" aria-pressed="false">Show</button>
+            </div>
+            <span class="form-hint">Minimum 8 characters, including at least one letter and one number.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="register-confirm" class="form-label">Confirm password</label>
+            <div class="password-field">
+              <input
+                id="register-confirm"
+                name="confirm_password"
+                type="password"
+                class="form-control"
+                placeholder="Re-enter your password"
+                autocomplete="new-password"
+                minlength="8"
+                required
+              />
+              <button type="button" class="password-toggle" data-toggle-password="register-confirm" aria-pressed="false">Show</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg btn-block mt-md">Create Account</button>
+        </form>
+
+        <p class="auth-switch">
+          Already have an account?
+          <a href="{{ url_for('auth.login') }}">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Freelancer Dashboard — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+  <div class="container">
+    <div class="dashboard-banner dashboard-banner-freelancer">
+      <div>
+        <span class="pill ai-pill-on-dark">Freelancer Workspace</span>
+        <h1>Welcome, {{ current_user.full_name }}</h1>
+        <p>Your freelancer profile record has been initialized in SQLite. Manage future uploads, rates, and quotes from here.</p>
+      </div>
+      <div class="cta-actions">
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-on-dark">View Public Catalog</a>
+      </div>
+    </div>
+
+    <div class="grid-4 mb-section">
+      <div class="stat-card">
+        <div class="stat-label">Uploaded Designs</div>
+        <div class="stat-value">{{ metrics.designs }}</div>
+        <div class="stat-meta">Live count from <code>designs</code></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Project Requests</div>
+        <div class="stat-value">{{ metrics.requests }}</div>
+        <div class="stat-meta">Live count from <code>projects</code></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Pending Quotations</div>
+        <div class="stat-value">{{ metrics.pending_quotes }}</div>
+        <div class="stat-meta">Live count from <code>quotations</code></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Client Messages</div>
+        <div class="stat-value">{{ metrics.messages }}</div>
+        <div class="stat-meta">Live count from <code>messages</code></div>
+      </div>
+    </div>
+
+    <div class="card card-static mb-section">
+      <h2>Freelancer Profile Record</h2>
+      <p>Automatically created alongside your user account in <code>freelancer_profiles</code>. Profile editing arrives in the next stage.</p>
+      <div class="profile-summary-grid">
+        <div class="profile-field">
+          <div class="profile-field-label">Full Name</div>
+          <div class="profile-field-value">{{ current_user.full_name }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Email</div>
+          <div class="profile-field-value">{{ current_user.email }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Availability</div>
+          <div class="profile-field-value">{{ (profile.availability if profile else 'open') | capitalize }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Starting Price</div>
+          <div class="profile-field-value">
+            {% if profile and profile.starting_price is not none %}
+              {{ profile.currency }} {{ "%.2f" | format(profile.starting_price) }}
+            {% else %}
+              Not set yet
+            {% endif %}
+          </div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Headline</div>
+          <div class="profile-field-value">{{ profile.headline if profile and profile.headline else 'Pending profile setup' }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Skills</div>
+          <div class="profile-field-value">{{ profile.skills if profile and profile.skills else 'Pending profile setup' }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-section">
+      <h2>Freelancer Roadmap Status</h2>
+      <p>BriefReady delivers each capability honestly in stages so you always know what is live today.</p>
+
+      <div class="grid-3 mt-md">
+        <article class="card module-card">
+          <div class="module-card-head">
+            <h3>Design Uploads &amp; Pricing</h3>
+            <span class="pill pill-neutral">Next Stage</span>
+          </div>
+          <p>Upload website designs, set custom base prices, define delivery days, and toggle published visibility in the catalog.</p>
+          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-sm mt-sm">Preview Catalog Page</a>
+        </article>
+
+        <article class="card module-card">
+          <div class="module-card-head">
+            <h3>Incoming AI Briefs</h3>
+            <span class="pill pill-blue">Clarifier Live</span>
+          </div>
+          <p>Preview how client requests are converted into structured, non-assumed briefs before quoting.</p>
+          <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-secondary btn-sm mt-sm">Try AI Clarifier</a>
+        </article>
+
+        <article class="card module-card">
+          <div class="module-card-head">
+            <h3>Quotations &amp; Chat</h3>
+            <span class="pill pill-neutral">Next Stage</span>
+          </div>
+          <p>Send itemized quotations and collaborate with clients through dedicated <code>/projects</code> and <code>/messages</code> blueprints.</p>
+          <a href="{{ url_for('messages.list_messages') }}" class="btn btn-ghost btn-sm mt-sm">Check Module Endpoint</a>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

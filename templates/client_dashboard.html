@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Client Dashboard — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="dashboard-section">
+  <div class="container">
+    <div class="dashboard-banner">
+      <div>
+        <span class="pill ai-pill-on-dark">Client Workspace</span>
+        <h1>Welcome, {{ current_user.full_name }}</h1>
+        <p>Your account is authenticated and connected to SQLite. Here is your real-time Stage 1 workspace snapshot.</p>
+      </div>
+      <div class="cta-actions">
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-on-dark">Explore Designs</a>
+      </div>
+    </div>
+
+    <div class="grid-4 mb-section">
+      <div class="stat-card">
+        <div class="stat-label">Submitted Projects</div>
+        <div class="stat-value">{{ metrics.projects }}</div>
+        <div class="stat-meta">Live count from <code>projects</code></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Pending Quotations</div>
+        <div class="stat-value">{{ metrics.pending_quotes }}</div>
+        <div class="stat-meta">Live count from <code>quotations</code></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Project Messages</div>
+        <div class="stat-value">{{ metrics.messages }}</div>
+        <div class="stat-meta">Live count from <code>messages</code></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Published Designs</div>
+        <div class="stat-value">{{ catalog_count }}</div>
+        <div class="stat-meta">Available in public catalog</div>
+      </div>
+    </div>
+
+    <div class="card card-static mb-section">
+      <h2>Account Summary</h2>
+      <p>Stored securely in SQLite via the <code>users</code> table.</p>
+      <div class="profile-summary-grid">
+        <div class="profile-field">
+          <div class="profile-field-label">Full Name</div>
+          <div class="profile-field-value">{{ current_user.full_name }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Email</div>
+          <div class="profile-field-value">{{ current_user.email }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Account Role</div>
+          <div class="profile-field-value">{{ current_user.role | capitalize }}</div>
+        </div>
+        <div class="profile-field">
+          <div class="profile-field-label">Member Since</div>
+          <div class="profile-field-value">{{ current_user.created_at }} UTC</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mb-section">
+      <h2>Platform Modules &amp; Stage Status</h2>
+      <p>Only completed Stage 1 capabilities are marked active. Upcoming workflows are clearly labeled.</p>
+
+      <div class="grid-3 mt-md">
+        <article class="card module-card">
+          <div class="module-card-head">
+            <h3>Design Discovery</h3>
+            <span class="pill pill-success">Active</span>
+          </div>
+          <p>Browse and filter the SQLite-backed design catalog by keyword, category, maximum budget, and sort order.</p>
+          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-sm mt-sm">Open Catalog</a>
+        </article>
+
+        <article class="card module-card">
+          <div class="module-card-head">
+            <h3>AI Brief Builder</h3>
+            <span class="pill pill-success">Active (Rule-Based)</span>
+          </div>
+          <p>{{ ai_status.message }}</p>
+          <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-primary btn-sm mt-sm">Open AI Clarifier</a>
+        </article>
+
+        <article class="card module-card">
+          <div class="module-card-head">
+            <h3>Projects &amp; Messaging</h3>
+            <span class="pill pill-neutral">Next Stage</span>
+          </div>
+          <p>Database tables for <code>projects</code>, <code>quotations</code>, and <code>messages</code> are initialized and blueprints are wired.</p>
+          <a href="{{ url_for('projects.list_projects') }}" class="btn btn-ghost btn-sm mt-sm">Check Module Endpoint</a>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

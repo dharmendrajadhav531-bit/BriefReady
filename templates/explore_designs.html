@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Explore Designs — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <span class="pill pill-blue">Design Catalog &middot; Live SQLite Query</span>
+    <h1>Explore website designs</h1>
+    <p>
+      Search and filter published designs by category, maximum budget, and delivery speed. Showing <strong>{{ designs | length }}</strong> of <strong>{{ total_catalog }}</strong> published listings.
+    </p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    {% if filter_error %}
+      <div class="alert alert-error" role="alert">
+        <span>{{ filter_error }}</span>
+      </div>
+    {% endif %}
+
+    <form method="get" action="{{ url_for('client.explore_designs') }}" class="filter-bar" aria-label="Filter website designs">
+      <div>
+        <label for="filter-q" class="form-label">Search</label>
+        <input
+          id="filter-q"
+          name="q"
+          type="search"
+          class="form-control"
+          placeholder="Title, keyword, or freelancer"
+          value="{{ filters.q }}"
+        />
+      </div>
+
+      <div>
+        <label for="filter-category" class="form-label">Category</label>
+        <select id="filter-category" name="category" class="form-control">
+          <option value="">All categories</option>
+          {% for cat in categories %}
+            <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="filter-max-price" class="form-label">Max price (USD)</label>
+        <input
+          id="filter-max-price"
+          name="max_price"
+          type="number"
+          min="0"
+          step="50"
+          class="form-control"
+          placeholder="Any budget"
+          value="{{ filters.max_price }}"
+        />
+      </div>
+
+      <div>
+        <label for="filter-sort" class="form-label">Sort by</label>
+        <select id="filter-sort" name="sort" class="form-control">
+          <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Newest first</option>
+          <option value="price_asc" {% if filters.sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if filters.sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="fastest" {% if filters.sort == 'fastest' %}selected{% endif %}>Fastest delivery</option>
+        </select>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem;">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary">Reset</a>
+      </div>
+    </form>
+
+    {% if designs %}
+      <div class="grid-3">
+        {% for design in designs %}
+          <article class="card">
+            <span class="pill pill-blue">{{ design.category }}</span>
+            <h2 style="font-size: 1.2rem; margin-top: 0.85rem;">{{ design.title }}</h2>
+            <p>{{ design.summary or "No summary provided yet." }}</p>
+            <div class="design-card-meta">
+              <span class="design-price">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</span>
+              <span>{{ design.delivery_days }} days &middot; {{ design.freelancer_name }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-state-icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="9" y1="21" x2="9" y2="9" />
+          </svg>
+        </div>
+        {% if total_catalog == 0 %}
+          <h2>No published designs yet</h2>
+          <p>
+            This catalog queries the live SQLite <code>designs</code> table with zero fake listings or mock freelancers. Freelancer design uploads and pricing management are scheduled for the next development stage.
+          </p>
+          <div class="cta-actions">
+            <a href="{{ url_for('auth.register', role='freelancer') }}" class="btn btn-purple">Join as a Freelancer</a>
+            <a href="{{ url_for('auth.register', role='client') }}" class="btn btn-secondary">Register as a Client</a>
+          </div>
+          <div class="category-chips" aria-label="Planned design categories">
+            {% for cat in categories %}
+              <a href="{{ url_for('client.explore_designs', category=cat) }}" class="pill pill-neutral">{{ cat }}</a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <h2>No designs matched your filters</h2>
+          <p>Try widening your maximum budget, clearing the search query, or switching back to all categories.</p>
+          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary">Clear All Filters</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,286 @@
+{% extends "base.html" %}
+
+{% block title %}{{ app_name }} — Turn Website Ideas into Freelancer-Ready Briefs{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div>
+      <span class="pill pill-purple">
+        <span class="status-dot" aria-hidden="true"></span>
+        {{ app_stage }} &middot; Real Flask + SQLite Foundation
+      </span>
+
+      <h1 class="hero-title">
+        Turn vague website ideas into <span class="text-gradient">clear, quote-ready briefs</span>.
+      </h1>
+
+      <p class="hero-copy">
+        BriefReady connects clients with skilled freelancers. Discover real website designs, compare freelancer-set prices, describe customizations in plain language, and prepare structured requirements using our modular AI clarification layer.
+      </p>
+
+      <div class="hero-actions">
+        <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-primary btn-lg">Try AI Clarification</a>
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-lg">Explore Designs</a>
+      </div>
+
+      <ul class="hero-highlights">
+        <li>
+          <svg class="hero-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.3a1 1 0 0 1-1.42 0L3.29 9.21a1 1 0 1 1 1.42-1.408l4.04 4.068 6.54-6.584a1 1 0 0 1 1.414.004Z" clip-rule="evenodd" />
+          </svg>
+          Freelancer-controlled pricing
+        </li>
+        <li>
+          <svg class="hero-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.3a1 1 0 0 1-1.42 0L3.29 9.21a1 1 0 1 1 1.42-1.408l4.04 4.068 6.54-6.584a1 1 0 0 1 1.414.004Z" clip-rule="evenodd" />
+          </svg>
+          Role-based dashboards
+        </li>
+        <li>
+          <svg class="hero-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.3a1 1 0 0 1-1.42 0L3.29 9.21a1 1 0 1 1 1.42-1.408l4.04 4.068 6.54-6.584a1 1 0 0 1 1.414.004Z" clip-rule="evenodd" />
+          </svg>
+          Secure password hashing
+        </li>
+      </ul>
+    </div>
+
+    <aside class="workflow-panel" aria-label="BriefReady workflow architecture preview">
+      <div class="workflow-panel-header">
+        <span class="workflow-panel-title">Platform Workflow Blueprint</span>
+        <span class="pill {% if ai_status.llm_connected %}pill-success{% else %}pill-blue{% endif %}">
+          {% if ai_status.llm_connected %}Live LLM Connected{% else %}Rule-Based Engine Live{% endif %}
+        </span>
+      </div>
+
+      <div class="workflow-step">
+        <span class="workflow-icon">01</span>
+        <div>
+          <h3>Select a Starting Design</h3>
+          <p>Clients browse published layouts and compare freelancer skills and pricing.</p>
+        </div>
+      </div>
+
+      <div class="workflow-connector" aria-hidden="true"></div>
+
+      <div class="workflow-step">
+        <span class="workflow-icon">02</span>
+        <div>
+          <h3>Describe Customizations</h3>
+          <p>Capture pages, features, brand goals, and timeline in everyday language.</p>
+        </div>
+      </div>
+
+      <div class="workflow-connector" aria-hidden="true"></div>
+
+      <div class="workflow-step workflow-step-ai">
+        <span class="workflow-icon">AI</span>
+        <div>
+          <h3>Modular Requirement Clarification</h3>
+          <p>Routes through <code>services/ai_service.py</code> to structure scope, deliverables, and open questions.</p>
+        </div>
+      </div>
+
+      <div class="workflow-connector" aria-hidden="true"></div>
+
+      <div class="workflow-step">
+        <span class="workflow-icon">04</span>
+        <div>
+          <h3>Freelancer Review &amp; Quotation</h3>
+          <p>Freelancers review the clear brief, message the client, and submit accurate quotes.</p>
+        </div>
+      </div>
+
+      <p class="workflow-footnote">
+        Honest preview: Local rule-based requirement clarification is live on <a href="{{ url_for('clarify.clarify_page') }}">/clarify</a>. No external LLM is pretended to be connected.
+      </p>
+    </aside>
+  </div>
+</section>
+
+<section id="how-it-works" class="section section-subtle">
+  <div class="container">
+    <div class="section-header">
+      <span class="pill pill-blue">How BriefReady Works</span>
+      <h2>From initial spark to agreed project scope</h2>
+      <p>
+        Most freelance projects stall because requirements start ambiguous. BriefReady structures discovery, customization, and quoting into four clear steps.
+      </p>
+    </div>
+
+    <div class="grid-4">
+      <article class="card">
+        <span class="step-number">01</span>
+        <h3>Discover Designs</h3>
+        <p>Filter website templates and showcase work by category, freelancer skills, delivery timeline, and transparent base price.</p>
+      </article>
+
+      <article class="card">
+        <span class="step-number">02</span>
+        <h3>Explain Your Changes</h3>
+        <p>Pick a direction and outline what your business needs—new sections, integrations, content changes, or custom styling.</p>
+      </article>
+
+      <article class="card">
+        <span class="step-number">03</span>
+        <h3>Clarify with AI</h3>
+        <p>Our modular AI service is built to convert rough notes into structured requirements, user flows, and clarifying questions.</p>
+      </article>
+
+      <article class="card">
+        <span class="step-number">04</span>
+        <h3>Collaborate &amp; Quote</h3>
+        <p>Freelancers review the structured brief, align on details directly, and send clear quotations tied to their own pricing.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="roles" class="section">
+  <div class="container">
+    <div class="section-header">
+      <span class="pill pill-blue">Two Dedicated Workspaces</span>
+      <h2>Built for both sides of a great website project</h2>
+      <p>
+        Choose your role when registering to unlock a focused workspace tailored to how you plan or deliver website builds.
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <article class="role-card role-card-client">
+        <div>
+          <span class="pill pill-blue">For Clients</span>
+          <h3>Commission with clarity and zero guesswork</h3>
+          <p>Stop spending weeks repeating your vision in scattered messages before you even see a fair quote.</p>
+        </div>
+        <ul class="benefit-list">
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Browse real designs organized across {{ categories | length }} website categories.</span>
+          </li>
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Compare freelancer profiles, skill tags, and freelancer-set starting prices side by side.</span>
+          </li>
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Turn rough ideas into well-scoped project briefs once live AI clarification is connected.</span>
+          </li>
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Track submitted briefs, freelancer quotations, and messages in one workspace.</span>
+          </li>
+        </ul>
+        <a href="{{ url_for('auth.register', role='client') }}" class="btn btn-primary btn-block">Create Client Account</a>
+      </article>
+
+      <article class="role-card role-card-freelancer">
+        <div>
+          <span class="pill pill-purple">For Freelancers</span>
+          <h3>Own your pricing and receive better briefs</h3>
+          <p>Showcase repeatable design work, set your own rates, and spend less time decoding incomplete inquiries.</p>
+        </div>
+        <ul class="benefit-list">
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Build a dedicated freelancer profile with skills, bio, availability, and starting rates.</span>
+          </li>
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Publish website designs and retain full control over your base prices and delivery days.</span>
+          </li>
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Receive structured project requests rather than one-line messages without scope.</span>
+          </li>
+          <li>
+            <svg class="benefit-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.707-9.293a1 1 0 0 0-1.414-1.414L9 10.586 7.707 9.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd" />
+            </svg>
+            <span>Review requirements, clarify edge cases in chat, and submit tailored quotations.</span>
+          </li>
+        </ul>
+        <a href="{{ url_for('auth.register', role='freelancer') }}" class="btn btn-purple btn-block">Create Freelancer Account</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="ai-clarification" class="section">
+  <div class="container">
+    <div class="ai-showcase">
+      <div>
+        <span class="pill ai-pill-on-dark">Modular AI Architecture</span>
+        <h2>Requirement clarification designed for real AI—not fake demos</h2>
+        <p>
+          In BriefReady, clients start with raw goals like &ldquo;a modern booking site for my clinic.&rdquo; The backend AI service is isolated inside its own Python module so you can plug in OpenAI, Gemini, or Anthropic without rewriting routes or templates.
+        </p>
+        <p>
+          When connected in the next stage, it will produce structured page lists, functional requirements, customization notes, timeline risks, and follow-up questions before a freelancer quotes.
+        </p>
+        <div class="hero-actions mt-md">
+          <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-on-dark">Open AI Clarifier</a>
+          <a href="{{ url_for('ai_status_endpoint') }}" class="btn btn-outline-light">View AI Status JSON</a>
+        </div>
+      </div>
+
+      <div class="ai-spec-card">
+        <div class="ai-spec-row">
+          <span class="ai-spec-label">Service Module</span>
+          <span class="ai-spec-value">services/ai_service.py</span>
+        </div>
+        <div class="ai-spec-row">
+          <span class="ai-spec-label">Integration Status</span>
+          <span class="ai-spec-value">{{ ai_status.mode }}</span>
+        </div>
+        <div class="ai-spec-row">
+          <span class="ai-spec-label">Configured Provider</span>
+          <span class="ai-spec-value">{{ ai_status.provider or "none set" }}</span>
+        </div>
+        <div class="ai-spec-row">
+          <span class="ai-spec-label">Supported Providers</span>
+          <span class="ai-spec-value">{{ ai_status.supported_providers | join(", ") }}</span>
+        </div>
+        <div class="ai-spec-row">
+          <span class="ai-spec-label">Mock Responses</span>
+          <span class="ai-spec-value">disabled (strict)</span>
+        </div>
+        <div class="ai-note">
+          <strong>Runtime note:</strong> {{ ai_status.message }}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cta-band">
+      <h2>Ready to explore the BriefReady foundation?</h2>
+      <p>
+        Create a Client or Freelancer account backed by SQLite today, inspect the live catalog structure ({{ catalog_count }} published designs), and prepare for Stage 2 uploads and AI briefs.
+      </p>
+      <div class="cta-actions">
+        <a href="{{ url_for('auth.register', role='client') }}" class="btn btn-primary btn-lg">Start as Client</a>
+        <a href="{{ url_for('auth.register', role='freelancer') }}" class="btn btn-purple btn-lg">Start as Freelancer</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-lg">Sign In</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

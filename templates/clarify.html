@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block title %}AI Requirement Clarification — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="clarify-header-row">
+      <div>
+        <span class="pill {% if ai_status.llm_connected %}pill-success{% else %}pill-purple{% endif %}">
+          <span class="status-dot" aria-hidden="true"></span>
+          {% if ai_status.llm_connected %}
+            Live LLM Connected ({{ ai_status.provider }})
+          {% else %}
+            Local Rule-Based Engine &middot; No LLM Connected
+          {% endif %}
+        </span>
+        <h1>AI Requirement Clarification</h1>
+        <p>
+          Describe your website idea in everyday language. BriefReady separates explicitly stated requirements from unclear details and marks everything unknown as <strong>To be confirmed</strong>—never inventing scope.
+        </p>
+      </div>
+      <div class="clarify-engine-meta">
+        <div class="clarify-meta-label">Active Backend Mode</div>
+        <div class="clarify-meta-value">{{ ai_status.mode }}</div>
+        <a href="{{ url_for('ai_status_endpoint') }}" class="clarify-meta-link">Inspect status JSON &rarr;</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section clarify-section">
+  <div class="container">
+    <div class="card card-static clarify-input-card">
+      <div class="clarify-input-head">
+        <div>
+          <h2>Describe your website idea</h2>
+          <p>Include whatever you know today—business type, pages, features, style, integrations, budget, or timeline. Unknown items are fine.</p>
+        </div>
+        <button type="button" id="load-example-btn" class="btn btn-secondary btn-sm">Load Example</button>
+      </div>
+
+      <form id="clarify-form" novalidate>
+        <label for="idea-input" class="sr-only">Describe your website project request</label>
+        <textarea
+          id="idea-input"
+          name="request"
+          class="form-control clarify-textarea"
+          rows="7"
+          maxlength="{{ max_request_length }}"
+          placeholder="Example: I need a modern website for my clothing business. Customers should browse products and contact me. I haven't decided my budget or how many pages I need."
+          required
+        ></textarea>
+
+        <div class="clarify-toolbar">
+          <div class="clarify-char-count">
+            <span id="idea-char-count">0</span> / {{ max_request_length }} characters
+          </div>
+
+          <div class="clarify-actions">
+            <button type="button" id="reset-btn" class="btn btn-ghost">Reset</button>
+            <button type="submit" id="analyze-btn" class="btn btn-primary btn-lg">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Analyze Requirements</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div id="clarify-error" class="alert alert-error clarify-alert" role="alert" hidden>
+        <span id="clarify-error-text"></span>
+      </div>
+
+      <p class="clarify-honesty-note">
+        <strong>Transparency notice:</strong> {{ ai_status.message }} No API keys are stored in the browser; future LLM providers connect strictly through <code>services/ai_service.py</code>.
+      </p>
+    </div>
+
+    <div id="clarify-loading" class="clarify-loading-card" role="status" aria-live="polite" hidden>
+      <div class="clarify-loader-ring" aria-hidden="true"></div>
+      <div>
+        <h3>Analyzing your project request&hellip;</h3>
+        <p>Checking explicit requirements, undecided items, missing decisions, and clarification questions.</p>
+      </div>
+    </div>
+
+    <div id="clarify-results" class="clarify-results" hidden>
+      <div id="brief-warning-banner" class="alert alert-warning" hidden>
+        <div>
+          <strong>Your request is very brief.</strong>
+          <span id="brief-warning-text"></span>
+          <ul id="brief-guidance-list"></ul>
+        </div>
+      </div>
+
+      <div class="clarify-results-header">
+        <div>
+          <span class="pill pill-blue" id="result-engine-badge">Local rule-based analysis</span>
+          <h2>Clarification Report</h2>
+          <p id="result-analysis-note"></p>
+        </div>
+        <div class="clarify-actions">
+          <button type="button" id="copy-brief-top-btn" class="btn btn-secondary btn-sm">Copy Brief</button>
+        </div>
+      </div>
+
+      <div class="clarify-snapshot-grid" id="result-snapshot"></div>
+
+      <div class="clarify-sections-grid">
+        <article class="card card-static clarify-card clarify-span-full">
+          <div class="clarify-card-head">
+            <span class="section-letter">A</span>
+            <div>
+              <h3>Original Request</h3>
+              <p>Preserved verbatim without rewriting or altering your wording.</p>
+            </div>
+          </div>
+          <blockquote id="section-original" class="original-request-quote"></blockquote>
+        </article>
+
+        <article class="card card-static clarify-card">
+          <div class="clarify-card-head">
+            <span class="section-letter section-letter-success">B</span>
+            <div>
+              <h3>Confirmed Requirements</h3>
+              <p>Only details explicitly stated in your request.</p>
+            </div>
+            <span class="pill pill-success" id="count-confirmed">0</span>
+          </div>
+          <ul id="section-confirmed" class="clarify-list"></ul>
+        </article>
+
+        <article class="card card-static clarify-card">
+          <div class="clarify-card-head">
+            <span class="section-letter section-letter-warning">C</span>
+            <div>
+              <h3>Unclear Requirements</h3>
+              <p>Mentioned phrases that need more precision before quoting.</p>
+            </div>
+            <span class="pill pill-warning" id="count-unclear">0</span>
+          </div>
+          <ul id="section-unclear" class="clarify-list"></ul>
+        </article>
+
+        <article class="card card-static clarify-card">
+          <div class="clarify-card-head">
+            <span class="section-letter section-letter-purple">D</span>
+            <div>
+              <h3>Missing Decisions</h3>
+              <p>Unknown items explicitly marked <strong>To be confirmed</strong>.</p>
+            </div>
+            <span class="pill pill-purple" id="count-missing">0</span>
+          </div>
+          <ul id="section-missing" class="clarify-list"></ul>
+        </article>
+
+        <article class="card card-static clarify-card">
+          <div class="clarify-card-head">
+            <span class="section-letter">E</span>
+            <div>
+              <h3>Deliverables Checklist</h3>
+              <p>Separates confirmed items from pending scope decisions.</p>
+            </div>
+            <span class="pill pill-blue" id="count-deliverables">0</span>
+          </div>
+          <ul id="section-deliverables" class="clarify-list"></ul>
+        </article>
+
+        <article class="card card-static clarify-card clarify-span-full">
+          <div class="clarify-card-head">
+            <span class="section-letter section-letter-navy">F</span>
+            <div>
+              <h3>Questions to Ask the Client</h3>
+              <p>Specific questions generated from unclear and missing decisions above.</p>
+            </div>
+            <span class="pill pill-neutral" id="count-questions">0</span>
+          </div>
+          <ol id="section-questions" class="clarify-questions-list"></ol>
+        </article>
+
+        <article class="card card-static clarify-card clarify-span-full">
+          <div class="clarify-card-head">
+            <span class="section-letter section-letter-gradient">G</span>
+            <div>
+              <h3>Structured Project Brief (Editable)</h3>
+              <p>Edit any detail below before copying it to share with a freelancer.</p>
+            </div>
+            <span id="brief-edited-pill" class="pill pill-neutral" hidden>Edited</span>
+          </div>
+
+          <label for="editable-brief" class="sr-only">Editable structured project brief</label>
+          <textarea
+            id="editable-brief"
+            class="form-control brief-editor-textarea"
+            rows="18"
+            spellcheck="true"
+          ></textarea>
+
+          <div class="brief-editor-actions">
+            <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+            <div class="clarify-actions">
+              <button type="button" id="restore-brief-btn" class="btn btn-ghost btn-sm" hidden>Restore Generated Brief</button>
+              <button type="button" id="copy-brief-btn" class="btn btn-primary">Copy Brief</button>
+              <button type="button" id="reset-bottom-btn" class="btn btn-secondary">Reset</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/clarify.js') }}"></script>
+{% endblock %}
