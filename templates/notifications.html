@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <div class="clarify-header-row">
+      <div>
+        <span class="pill pill-blue">{{ unread_count }} unread</span>
+        <h1>Notifications</h1>
+        <p>Persistent updates for requests, messages, quotations, requirement approvals, scope changes, and project progress.</p>
+      </div>
+      {% if unread_count > 0 %}
+        <form method="post" action="{{ url_for('notifications.mark_all_read_form') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <button type="submit" class="btn btn-primary btn-sm">Mark All as Read</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    {% if notifications %}
+      {% for n in notifications %}
+        <article class="notif-item {% if not n.is_read %}is-unread{% endif %}">
+          <div>
+            <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+              <span class="pill pill-neutral">{{ n.event_type | replace('_', ' ') | title }}</span>
+              <strong>{{ n.title }}</strong>
+            </div>
+            {% if n.body %}
+              <p class="clarify-item-meta mt-sm">{{ n.body }}</p>
+            {% endif %}
+            <div class="clarify-item-meta mt-sm">{{ format_ist(n.created_at) }}</div>
+          </div>
+          <div class="clarify-actions">
+            {% if n.link_url %}
+              <a href="{{ n.link_url }}" class="btn btn-secondary btn-sm">Open</a>
+            {% endif %}
+            {% if not n.is_read %}
+              <form method="post" action="{{ url_for('notifications.mark_read_form', notification_id=n.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                <button type="submit" class="btn btn-ghost btn-sm">Mark Read</button>
+              </form>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <h2>You&rsquo;re all caught up</h2>
+        <p>No notifications yet. Activity from requests, quotations, messages, and projects will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

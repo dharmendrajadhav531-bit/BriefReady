@@ -37,9 +37,9 @@
 
             <div class="locked-price-box">
               <div class="locked-price-label">Freelancer Quotation Price (Read-Only)</div>
-              <div class="locked-price-value">{{ q.currency }} {{ "%.2f" | format(q.price) }}</div>
+              <div class="locked-price-value">{{ format_currency(q.price, q.currency) }}</div>
               <div class="locked-price-meta">
-                Est. delivery: <strong>{{ q.delivery_days }} days</strong> &middot; Base design snapshot: {{ q.currency }} {{ "%.2f" | format(q.design_base_price_snapshot) }}
+                Est. delivery: <strong>{{ q.delivery_days }} days</strong> &middot; Base design snapshot: {{ format_currency(q.design_base_price_snapshot, q.currency) }}
               </div>
             </div>
 
@@ -118,7 +118,7 @@
               <div>
                 <strong>{{ q.design_title }} &middot; v{{ q.version_number }}</strong>
                 <div class="clarify-item-meta">
-                  {{ q.freelancer_name }} &middot; {{ q.currency }} {{ "%.2f" | format(q.price) }} &middot; {{ q.delivery_days }} days &middot; {{ q.created_at }} UTC
+                  {{ q.freelancer_name }} &middot; {{ format_currency(q.price, q.currency) }} &middot; {{ q.delivery_days }} days &middot; {{ format_ist(q.created_at) }}
                 </div>
               </div>
               <span class="pill pill-neutral">{{ q.status | capitalize }}</span>

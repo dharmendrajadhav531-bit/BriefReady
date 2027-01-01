@@ -36,15 +36,15 @@
                 <span class="pill pill-neutral">Request #{{ req.id }}</span>
                 {% if req.latest_quote_price is not none %}
                   <span class="pill {% if req.latest_quote_status == 'accepted' %}pill-success{% elif req.latest_quote_status == 'declined' %}pill-warning{% else %}pill-purple{% endif %}">
-                    Quote: {{ req.currency }} {{ "%.2f" | format(req.latest_quote_price) }} ({{ req.latest_quote_status | capitalize }})
+                    Quote: {{ format_currency(req.latest_quote_price, req.currency) }} ({{ req.latest_quote_status | capitalize }})
                   </span>
                 {% endif %}
               </div>
               <h2 style="font-size: 1.15rem; margin-bottom: 0.25rem;">{{ req.design_title }}</h2>
               <div class="clarify-item-meta">
                 Client: <strong>{{ req.client_name }}</strong> &middot;
-                Base Price Snapshot: <strong>{{ req.currency }} {{ "%.2f" | format(req.design_base_price_snapshot) }}</strong> &middot;
-                Received {{ req.created_at }} UTC &middot;
+                Base Price Snapshot: <strong>{{ format_currency(req.design_base_price_snapshot, req.currency) }}</strong> &middot;
+                Received {{ format_ist(req.created_at) }} &middot;
                 {{ req.quote_count }} quote version(s)
               </div>
             </div>

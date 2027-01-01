@@ -26,11 +26,11 @@
                   {{ q.status | capitalize }}
                 </span>
                 <span class="pill pill-neutral">v{{ q.version_number }} {% if q.is_latest %}(Latest){% endif %}</span>
-                <span class="pill pill-purple">{{ q.currency }} {{ "%.2f" | format(q.price) }}</span>
+                <span class="pill pill-purple">{{ format_currency(q.price, q.currency) }}</span>
               </div>
               <h2 style="font-size: 1.1rem; margin-bottom: 0.25rem;">{{ q.design_title }}</h2>
               <div class="clarify-item-meta">
-                Request #{{ q.customization_request_id }} &middot; Client: {{ q.client_name }} &middot; {{ q.delivery_days }} days &middot; {{ q.created_at }} UTC
+                Request #{{ q.customization_request_id }} &middot; Client: {{ q.client_name }} &middot; {{ q.delivery_days }} days &middot; {{ format_ist(q.created_at) }}
               </div>
               <p class="clarify-item-desc mt-sm">{{ q.work_scope }}</p>
             </div>

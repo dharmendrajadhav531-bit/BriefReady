@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Messages — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="section" style="padding: 1.5rem 0 2.5rem;">
+  <div class="container">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+      <div>
+        <h1 style="font-size:1.55rem; margin:0;">Project Messages</h1>
+        <p class="clarify-item-meta" style="margin:0.15rem 0 0;">Near-real-time updates (polls every 4 seconds while tab is open). Only conversation participants can read threads or download attachments.</p>
+      </div>
+      <a href="{{ dashboard_url_for_role(current_user.role) }}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <div
+      id="messaging-app"
+      class="messaging-shell"
+      data-conversation-id="{{ active_conversation.id if active_conversation else '' }}"
+      data-current-user-id="{{ current_user.id }}"
+      data-first-id="{{ messages[0].id if messages else 0 }}"
+      data-last-id="{{ messages[-1].id if messages else 0 }}"
+      data-last-date="{{ messages[-1].created_date if messages else '' }}"
+    >
+      <aside class="msg-sidebar" aria-label="Conversations list">
+        <div class="msg-sidebar-head">
+          <div style="font-weight:700; font-size:0.95rem;">Conversations ({{ conversations | length }})</div>
+          <form method="get" action="{{ url_for('messages.inbox') }}">
+            <input
+              type="search"
+              name="q"
+              class="msg-search-input"
+              placeholder="Search contacts or projects…"
+              value="{{ search }}"
+              aria-label="Search conversations"
+            />
+          </form>
+        </div>
+
+        {% if conversations %}
+          <ul class="conv-list">
+            {% for c in conversations %}
+              {% set other_name = c.freelancer_name if current_user.id == c.client_id else c.client_name %}
+              <li>
+                <a
+                  href="{{ url_for('messages.inbox', conversation_id=c.id) }}"
+                  class="conv-item {% if active_conversation and active_conversation.id == c.id %}is-active{% endif %}"
+                >
+                  <div class="conv-item-top">
+                    <span class="conv-item-name">{{ other_name }}</span>
+                    <span class="conv-item-time">
+                      {% if c.last_message_at %}{{ c.last_message_at[11:16] }}{% endif %}
+                      {% if c.unread_count and c.unread_count > 0 %}
+                        <span class="nav-badge nav-badge-blue">{{ c.unread_count }}</span>
+                      {% endif %}
+                    </span>
+                  </div>
+                  <div class="conv-item-sub"><strong>{{ c.design_title or c.project_title or c.subject }}</strong></div>
+                  <div class="conv-item-sub">
+                    {% if c.last_message_body %}{{ c.last_message_body }}{% elif c.last_message_type == 'attachment' %}Attachment shared{% else %}No messages yet{% endif %}
+                  </div>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div style="padding:1.25rem; font-size:0.86rem; color:var(--text-muted);">
+            No conversations yet. Start a thread from a customization request or an active project workspace.
+          </div>
+        {% endif %}
+      </aside>
+
+      <div class="msg-main">
+        {% if active_conversation %}
+          {% set peer_name = active_conversation.freelancer_name if current_user.id == active_conversation.client_id else active_conversation.client_name %}
+          {% set peer_email = active_conversation.freelancer_email if current_user.id == active_conversation.client_id else active_conversation.client_email %}
+          <div class="msg-header">
+            <div>
+              <div style="font-weight:700; font-size:1rem;">{{ peer_name }}</div>
+              <div class="clarify-item-meta">
+                {{ active_conversation.subject }} &middot; {{ peer_email }}
+              </div>
+            </div>
+            <div class="clarify-actions">
+              {% if active_conversation.project_id %}
+                <a href="{{ url_for('projects.workspace', project_id=active_conversation.project_id) }}" class="btn btn-secondary btn-sm">Project Workspace</a>
+              {% elif active_conversation.customization_request_id %}
+                {% if current_user.role == 'freelancer' %}
+                  <a href="{{ url_for('freelancer.review_request', request_id=active_conversation.customization_request_id) }}" class="btn btn-secondary btn-sm">Open Request</a>
+                {% else %}
+                  <a href="{{ url_for('client.view_customization_request', request_id=active_conversation.customization_request_id) }}" class="btn btn-secondary btn-sm">Open Request</a>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+
+          <div id="msg-thread" class="msg-thread" role="log" aria-live="polite">
+            <button type="button" id="msg-load-more" class="btn btn-ghost btn-sm" style="align-self:center;" {% if not has_more %}hidden{% endif %}>
+              Load older messages
+            </button>
+
+            {% set ns = namespace(prev_date='') %}
+            {% for msg in messages %}
+              {% if msg.created_date != ns.prev_date %}
+                <div class="msg-date-sep">{{ msg.created_date }}</div>
+                {% set ns.prev_date = msg.created_date %}
+              {% endif %}
+              {% set is_sent = (msg.sender_id == current_user.id) %}
+              <div class="msg-bubble-row {{ 'is-sent' if is_sent else 'is-received' }}" data-msg-id="{{ msg.id }}">
+                <div class="msg-bubble">
+                  {% if msg.body %}
+                    <div>{{ msg.body }}</div>
+                  {% endif %}
+                  {% for att in msg.attachments %}
+                    {% if att.is_image %}
+                      <a href="{{ url_for('messages.download_attachment', attachment_id=att.id) }}" target="_blank" rel="noopener noreferrer">
+                        <img src="{{ url_for('messages.download_attachment', attachment_id=att.id) }}" alt="{{ att.original_filename }}" class="msg-att-img" />
+                      </a>
+                    {% else %}
+                      <a href="{{ url_for('messages.download_attachment', attachment_id=att.id, download=1) }}" class="msg-att-link">
+                        Download {{ att.original_filename }}
+                      </a>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+                <div class="msg-meta">
+                  {{ 'You' if is_sent else msg.sender_name }} &middot; {{ format_ist(msg.created_at, fmt="%I:%M %p") }}
+                  {% if is_sent %}
+                    &middot; {% if msg.read_at %}Seen{% elif msg.delivered_at %}Delivered{% endif %}
+                  {% endif %}
+                </div>
+              </div>
+            {% else %}
+              <div class="chart-empty" style="margin:auto;">No messages yet. Send the first message below to start collaborating.</div>
+            {% endfor %}
+          </div>
+
+          <div id="msg-error" class="alert alert-error" style="margin:0.5rem 1rem;" hidden></div>
+
+          <form id="msg-send-form" class="msg-composer" enctype="multipart/form-data">
+            <label for="msg-file-input" class="msg-file-btn" title="Attach image, PDF, or TXT (max 5 MB)">
+              <span id="msg-file-label">Attach</span>
+              <input id="msg-file-input" type="file" name="attachment" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt" hidden />
+            </label>
+            <input
+              id="msg-body-input"
+              type="text"
+              name="body"
+              placeholder="Write a message about scope, assets, or revisions…"
+              maxlength="4000"
+              autocomplete="off"
+              aria-label="Message text"
+            />
+            <button type="submit" class="btn btn-primary btn-sm">Send</button>
+          </form>
+        {% else %}
+          <div class="empty-state" style="margin:auto;">
+            <h2>Select or start a conversation</h2>
+            <p>Open any customization request or accepted project workspace and click &ldquo;Message&rdquo; to talk directly.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/messages.js') }}"></script>
+{% endblock %}

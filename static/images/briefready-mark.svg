@@ -1,13 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="BriefReady logo mark">
   <defs>
-    <linearGradient id="br-grad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1769E0" />
+    <linearGradient id="br-grad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#102B63" />
+      <stop offset="55%" stop-color="#1769E0" />
       <stop offset="100%" stop-color="#6941C6" />
     </linearGradient>
   </defs>
   <rect x="2" y="2" width="36" height="36" rx="10" fill="url(#br-grad)" />
-  <rect x="10" y="10" width="13" height="4" rx="2" fill="#FFFFFF" />
-  <rect x="10" y="17.5" width="20" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.92" />
-  <path d="M10 27.5C10 26.3954 10.8954 25.5 12 25.5H18.5C19.6046 25.5 20.5 26.3954 20.5 27.5C20.5 28.6046 19.6046 29.5 18.5 29.5H12C10.8954 29.5 10 28.6046 10 27.5Z" fill="#EAF2FF" />
-  <path d="M23.5 27.2L26 29.7L30.8 24.4" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="10" y="10" width="13" height="3.8" rx="1.9" fill="#FFFFFF" />
+  <rect x="10" y="17.6" width="20" height="3.8" rx="1.9" fill="#FFFFFF" fill-opacity="0.92" />
+  <rect x="10" y="25.2" width="10.5" height="3.8" rx="1.9" fill="#EAF2FF" />
+  <path d="M23.5 27.1L26 29.6L30.8 24.4" stroke="#EAF2FF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

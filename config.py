@@ -49,7 +49,7 @@ class Config:
     """Base configuration shared across environments."""
 
     APP_NAME = "BriefReady"
-    STAGE = "Stage 4 — Freelancer Workspace & Quotations"
+    STAGE = "AI Project Planning & Collaboration Platform"
 
     _RAW_SECRET_KEY = (os.environ.get("SECRET_KEY") or "").strip()
     HAS_PERSISTENT_SECRET_KEY = _RAW_SECRET_KEY not in PLACEHOLDER_SECRET_KEYS
@@ -86,11 +86,21 @@ class Config:
         os.environ.get("UPLOAD_FOLDER"),
         Path("static") / "uploads" / "designs",
     )
+    # Private attachment storage outside static/ so all downloads require authorization
+    ATTACHMENT_FOLDER = _resolve_path(
+        os.environ.get("ATTACHMENT_FOLDER"),
+        Path("instance") / "attachments",
+    )
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024  # 5 MB limit
     ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif"}
+    ALLOWED_ATTACHMENT_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".pdf", ".txt"}
 
     # Seed clearly labeled sample demo designs for discovery testing
     ENABLE_DEMO_SEED = _as_bool(os.environ.get("ENABLE_DEMO_SEED"), default=True)
+
+    # India-first localization defaults
+    DEFAULT_CURRENCY = "INR"
+    TIMEZONE = "Asia/Kolkata"
 
 
 class DevelopmentConfig(Config):

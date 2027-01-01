@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Designs — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('client.explore_designs') }}">&larr; Back to Explore Designs</a>
+    </nav>
+    <div class="clarify-header-row">
+      <div>
+        <span class="pill pill-purple">Design Comparison Workspace &middot; {{ designs | length }}/{{ max_shortlist }}</span>
+        <h1>Side-by-side design comparison</h1>
+        <p>Shortlist up to {{ max_shortlist }} published designs and run an explainable check against your real project requirements. No artificial ratings or invented scores are shown.</p>
+      </div>
+      <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary btn-sm">Add Designs</a>
+    </div>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    {% if designs %}
+      <form method="get" action="{{ url_for('client.compare_designs') }}" class="card card-static mb-section">
+        <h2 style="font-size: 1.05rem;">Match against your actual requirements</h2>
+        <div class="grid-3 mt-sm">
+          <div>
+            <label for="cmp-req" class="form-label">Requirement keywords or goal</label>
+            <input id="cmp-req" name="requirements" type="text" class="form-control" value="{{ requirements_text }}" placeholder="e.g., clothing catalog, contact form, gallery, booking" />
+          </div>
+          <div>
+            <label for="cmp-budget" class="form-label">Target max price</label>
+            <input id="cmp-budget" name="max_budget" type="number" min="0" step="10" class="form-control" value="{{ max_budget }}" placeholder="Optional" />
+          </div>
+          <div>
+            <label for="cmp-days" class="form-label">Target max delivery (days)</label>
+            <input id="cmp-days" name="max_days" type="number" min="1" step="1" class="form-control" value="{{ max_days }}" placeholder="Optional" />
+          </div>
+        </div>
+        <div class="clarify-actions mt-sm">
+          <button type="submit" class="btn btn-primary btn-sm">Run Suitability Check</button>
+          <a href="{{ url_for('client.compare_designs') }}" class="btn btn-ghost btn-sm">Clear</a>
+        </div>
+        <p class="clarify-item-meta mt-sm">{{ suitability.method_note }}</p>
+      </form>
+
+      <div class="compare-table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>Attribute</th>
+              {% for d in designs %}
+                <td style="background: var(--bg-subtle); font-weight: 700;">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                    <span>{{ d.title }}</span>
+                    <form method="post" action="{{ url_for('client.shortlist_remove_form', design_id=d.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                      <input type="hidden" name="next" value="compare" />
+                      <button type="submit" class="btn btn-ghost btn-sm" title="Remove from shortlist">&times;</button>
+                    </form>
+                  </div>
+                  <span class="pill pill-blue mt-sm">{{ d.category }}</span>
+                </td>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Preview</th>
+              {% for d in designs %}
+                <td>
+                  {% if d.preview_image %}
+                    <img src="{{ design_image_url(d.preview_image) }}" alt="Preview of {{ d.title }}" style="width:100%; max-height:140px; object-fit:cover; border-radius:8px; border:1px solid var(--border-subtle);" />
+                  {% else %}
+                    <span class="muted-note">No preview image</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Freelancer-Set Price</th>
+              {% for d in designs %}
+                <td>
+                  <strong style="font-size:1.1rem; color:var(--brand-navy);">{{ format_currency(d.base_price, d.currency) }}</strong>
+                  <div class="clarify-item-meta">Base estimate (controlled by freelancer)</div>
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Delivery Estimate</th>
+              {% for d in designs %}
+                <td><strong>{{ d.delivery_days }} days</strong></td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Freelancer &amp; Skills</th>
+              {% for d in designs %}
+                <td>
+                  <div><strong>{{ d.freelancer_name }}</strong></div>
+                  <div class="clarify-item-meta">Availability: {{ d.freelancer_availability | capitalize }}</div>
+                  <div class="skill-chips mt-sm">
+                    {% for s in d.skills_list[:6] %}<span class="skill-chip">{{ s }}</span>{% endfor %}
+                  </div>
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Included Pages</th>
+              {% for d in designs %}
+                <td>
+                  {% if d.included_pages %}
+                    <ul style="margin:0; padding-left:1.1rem;">{% for p in d.included_pages %}<li>{{ p }}</li>{% endfor %}</ul>
+                  {% else %}
+                    <span class="muted-note">To be confirmed</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Features Listed</th>
+              {% for d in designs %}
+                <td>
+                  {% if d.features %}
+                    <ul style="margin:0; padding-left:1.1rem;">{% for f in d.features %}<li>{{ f }}</li>{% endfor %}</ul>
+                  {% else %}
+                    <span class="muted-note">To be confirmed</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Technologies</th>
+              {% for d in designs %}
+                <td>
+                  {% if d.technologies %}
+                    <div class="skill-chips">{% for t in d.technologies %}<span class="pill pill-neutral">{{ t }}</span>{% endfor %}</div>
+                  {% else %}
+                    <span class="muted-note">To be confirmed</span>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Suitability Analysis (Explainable)</th>
+              {% for d in designs %}
+                {% set sa = suitability_by_id.get(d.id) %}
+                <td>
+                  {% if sa %}
+                    {% if sa.strengths %}
+                      <div style="font-size:0.8rem; font-weight:700; color:var(--success-text);">Verified listing evidence</div>
+                      <ul style="margin:0.25rem 0 0.5rem; padding-left:1.1rem; font-size:0.82rem;">
+                        {% for st in sa.strengths %}<li>{{ st }}</li>{% endfor %}
+                      </ul>
+                    {% endif %}
+                    {% if sa.gaps %}
+                      <div style="font-size:0.8rem; font-weight:700; color:var(--warning-text);">Unconfirmed / gaps to verify</div>
+                      <ul style="margin:0.25rem 0 0; padding-left:1.1rem; font-size:0.82rem;">
+                        {% for g in sa.gaps %}<li>{{ g }}</li>{% endfor %}
+                      </ul>
+                    {% endif %}
+                    <p class="clarify-item-meta mt-sm">{{ sa.budget_note }}</p>
+                    <p class="clarify-item-meta">{{ sa.timeline_note }}</p>
+                  {% endif %}
+                </td>
+              {% endfor %}
+            </tr>
+            <tr>
+              <th>Actions</th>
+              {% for d in designs %}
+                <td>
+                  <div class="clarify-actions" style="flex-direction:column; align-items:stretch;">
+                    <a href="{{ url_for('client.customize_design', design_id=d.id) }}" class="btn btn-primary btn-sm">Customize This Design</a>
+                    <a href="{{ url_for('client.design_detail', design_id=d.id) }}" class="btn btn-secondary btn-sm">View Details</a>
+                  </div>
+                </td>
+              {% endfor %}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>Your comparison shortlist is empty</h2>
+        <p>Open Explore Designs and click &ldquo;Compare&rdquo; on up to {{ max_shortlist }} designs to evaluate them side by side.</p>
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary">Explore Designs</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

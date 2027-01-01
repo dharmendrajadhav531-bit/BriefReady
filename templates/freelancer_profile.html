@@ -153,7 +153,7 @@
             <label for="currency" class="form-label">Currency</label>
             <select id="currency" name="currency" class="form-control">
               {% for curr in currencies %}
-                <option value="{{ curr }}" {% if (profile.currency or 'USD') == curr %}selected{% endif %}>{{ curr }}</option>
+                <option value="{{ curr }}" {% if (profile.currency or 'INR') == curr %}selected{% endif %}>{{ curr }}</option>
               {% endfor %}
             </select>
           </div>

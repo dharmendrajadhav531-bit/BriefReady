@@ -318,7 +318,7 @@
 
           <div class="locked-price-box">
             <div class="locked-price-label">Freelancer-set base price (read-only)</div>
-            <div class="locked-price-value">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</div>
+            <div class="locked-price-value">{{ format_currency(design.base_price, design.currency) }}</div>
             <div class="locked-price-meta">Est. base delivery: {{ design.delivery_days }} days</div>
           </div>
 

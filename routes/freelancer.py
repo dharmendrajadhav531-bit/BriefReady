@@ -18,6 +18,7 @@ from flask import (
     url_for,
 )
 
+from models.analytics import get_freelancer_analytics
 from models.customization import (
     ALLOWED_REQUEST_STATUSES,
     REQUEST_STATUS_LABELS,
@@ -35,11 +36,18 @@ from models.design import (
     set_design_published,
     update_design,
 )
-from models.project import get_freelancer_metrics
+from models.notification import count_unread_notifications, create_notification, list_notifications
+from models.project import get_freelancer_metrics, get_project_for_request, list_projects_for_user
 from models.quotation import (
     create_quotation,
     list_quotations_for_freelancer,
     list_quotations_for_request,
+)
+from models.requirement import (
+    get_scope_diff_for_request,
+    list_requirement_history,
+    list_requirements,
+    seed_requirements_from_analysis,
 )
 from models.user import (
     VALID_AVAILABILITY,
@@ -53,7 +61,7 @@ from services.uploads import delete_design_image_file, save_design_image
 
 freelancer_bp = Blueprint("freelancer", __name__)
 
-SUPPORTED_CURRENCIES = ("USD", "INR", "EUR", "GBP")
+SUPPORTED_CURRENCIES = ("INR", "USD", "EUR", "GBP")
 MAX_TITLE_LENGTH = 120
 MAX_SUMMARY_LENGTH = 260
 MAX_DESCRIPTION_LENGTH = 4000
@@ -76,8 +84,9 @@ def _validate_design_form(form: Any) -> tuple[dict[str, Any], list[str]]:
     included_pages_raw = (form.get("included_pages") or "").strip()
     features_raw = (form.get("features") or "").strip()
     technologies_raw = (form.get("technologies") or "").strip()
+    demo_url = (form.get("demo_url") or "").strip()
     price_raw = (form.get("base_price") or "").strip()
-    currency = (form.get("currency") or "USD").strip().upper()
+    currency = (form.get("currency") or "INR").strip().upper()
     delivery_raw = (form.get("delivery_days") or "14").strip()
     is_published = (form.get("is_published") or "").strip().lower() in {"1", "true", "on", "yes"}
 
@@ -98,6 +107,11 @@ def _validate_design_form(form: Any) -> tuple[dict[str, Any], list[str]]:
         errors.append("Please provide a description of at least 10 characters.")
     elif len(description) > MAX_DESCRIPTION_LENGTH:
         errors.append(f"Description must be {MAX_DESCRIPTION_LENGTH} characters or fewer.")
+
+    if not _validate_http_url(demo_url):
+        errors.append("External demo URL must start with http:// or https:// and include a valid domain.")
+    elif len(demo_url) > 500:
+        errors.append("External demo URL must be 500 characters or fewer.")
 
     if not summary and description:
         summary = description[:160].strip()
@@ -139,6 +153,7 @@ def _validate_design_form(form: Any) -> tuple[dict[str, Any], list[str]]:
         "included_pages_raw": included_pages_raw,
         "features_raw": features_raw,
         "technologies_raw": technologies_raw,
+        "demo_url": demo_url,
         "base_price": base_price,
         "base_price_raw": price_raw,
         "currency": currency,
@@ -151,7 +166,7 @@ def _validate_design_form(form: Any) -> tuple[dict[str, Any], list[str]]:
 
 def _validate_quotation_input(data: Any) -> tuple[dict[str, Any], list[str]]:
     price_raw = str(data.get("price") or "").strip()
-    currency = str(data.get("currency") or "USD").strip().upper()
+    currency = str(data.get("currency") or "INR").strip().upper()
     delivery_raw = str(data.get("delivery_days") or "").strip()
     work_scope = str(data.get("work_scope") or "").strip()
     included_deliverables = str(data.get("included_deliverables") or "").strip()
@@ -213,21 +228,29 @@ def _validate_quotation_input(data: Any) -> tuple[dict[str, Any], list[str]]:
 @freelancer_bp.route("/freelancer/dashboard")
 @role_required("freelancer")
 def dashboard() -> Any:
-    """Freelancer workspace overview backed by live SQLite stats."""
+    """Freelancer workspace overview backed by live SQLite stats and analytics."""
     profile = get_freelancer_profile(g.user["id"])
     metrics = get_freelancer_metrics(g.user["id"])
+    chart_data = get_freelancer_analytics(g.user["id"], range_key="all", granularity="month")
     completion = compute_profile_completion(profile)
     ai_status = get_ai_service_status()
     recent_designs = list_designs_for_freelancer(g.user["id"])[:4]
     recent_requests = list_customization_requests_for_freelancer(g.user["id"])[:5]
+    projects = list_projects_for_user(g.user["id"], "freelancer")
+    recent_notifications = list_notifications(g.user["id"], limit=5)
+    unread_notif_count = count_unread_notifications(g.user["id"])
     return render_template(
         "freelancer_dashboard.html",
         profile=profile,
         completion=completion,
         metrics=metrics,
+        chart_data=chart_data,
         ai_status=ai_status,
         recent_designs=recent_designs,
         recent_requests=recent_requests,
+        projects=projects,
+        recent_notifications=recent_notifications,
+        unread_notif_count=unread_notif_count,
     )
 
 
@@ -251,7 +274,7 @@ def edit_profile() -> Any:
         portfolio_url = (request.form.get("portfolio_url") or "").strip()
         portfolio_summary = (request.form.get("portfolio_summary") or "").strip()
         starting_price_raw = (request.form.get("starting_price") or "").strip()
-        currency = (request.form.get("currency") or "USD").strip().upper()
+        currency = (request.form.get("currency") or "INR").strip().upper()
         availability = (request.form.get("availability") or "open").strip().lower()
 
         if len(headline) > 150:
@@ -353,8 +376,9 @@ def new_design() -> Any:
         "included_pages_raw": "",
         "features_raw": "",
         "technologies_raw": "",
+        "demo_url": "",
         "base_price_raw": "",
-        "currency": "USD",
+        "currency": "INR",
         "delivery_days_raw": "14",
         "is_published": True,
     }
@@ -399,6 +423,7 @@ def new_design() -> Any:
             features=form_data["features"],
             technologies=form_data["technologies"],
             preview_image=saved_image_path or "",
+            demo_url=form_data["demo_url"],
             base_price=form_data["base_price"],
             currency=form_data["currency"],
             delivery_days=form_data["delivery_days"],
@@ -437,6 +462,7 @@ def edit_design(design_id: int) -> Any:
         "included_pages_raw": "\n".join(design["included_pages"]),
         "features_raw": "\n".join(design["features"]),
         "technologies_raw": ", ".join(design["technologies"]),
+        "demo_url": design.get("demo_url") or "",
         "base_price_raw": f"{float(design['base_price']):.2f}",
         "currency": design["currency"],
         "delivery_days_raw": str(design["delivery_days"]),
@@ -487,6 +513,7 @@ def edit_design(design_id: int) -> Any:
             delivery_days=form_data["delivery_days"],
             is_published=form_data["is_published"],
             preview_image=new_image_path,
+            demo_url=form_data["demo_url"],
         )
         if new_image_path and old_image_path and old_image_path != new_image_path:
             delete_design_image_file(old_image_path)
@@ -584,7 +611,12 @@ def review_request(request_id: int) -> Any:
 
     quotations = list_quotations_for_request(request_id)
     latest_quote = quotations[0] if quotations else None
-    can_quote = latest_quote is None or latest_quote["status"] != "accepted"
+    requirements = seed_requirements_from_analysis(request_id, record.get("analysis"), g.user["id"])
+    req_history = list_requirement_history(request_id)
+    scope_diff = get_scope_diff_for_request(request_id)
+    active_project = get_project_for_request(request_id)
+    # Allow issuing a new revised quotation when scope changes exist, preserving the accepted quote intact.
+    can_quote = latest_quote is None or latest_quote["status"] != "accepted" or bool(scope_diff.get("has_changes"))
 
     quote_form = {
         "price_raw": f"{float(latest_quote['price']):.2f}" if latest_quote else f"{float(record['design_base_price_snapshot']):.2f}",
@@ -602,6 +634,10 @@ def review_request(request_id: int) -> Any:
         quotations=quotations,
         latest_quote=latest_quote,
         can_quote=can_quote,
+        requirements=requirements,
+        requirement_history=req_history,
+        scope_diff=scope_diff,
+        active_project=active_project,
         quote_form=quote_form,
         quote_errors=[],
         allowed_statuses=ALLOWED_REQUEST_STATUSES,
@@ -627,6 +663,14 @@ def update_request_status_route(request_id: int) -> Any:
     new_status = (request.form.get("status") or "").strip().lower()
     try:
         update_customization_status(request_id, g.user["id"], new_status)
+        if record.get("client_id") is not None:
+            create_notification(
+                user_id=int(record["client_id"]),
+                event_type="project_update",
+                title=f"Request #{request_id} status updated",
+                body=f"{g.user['full_name']} changed status to {REQUEST_STATUS_LABELS.get(new_status, new_status)}.",
+                link_url=url_for("client.view_customization_request", request_id=request_id),
+            )
         flash(
             f"Request status updated to {REQUEST_STATUS_LABELS.get(new_status, new_status)}.",
             "success",
@@ -652,8 +696,12 @@ def submit_quotation(request_id: int) -> Any:
 
     quotations = list_quotations_for_request(request_id)
     latest_quote = quotations[0] if quotations else None
-    if latest_quote and latest_quote["status"] == "accepted":
-        flash("This request already has an accepted quotation and cannot be overwritten.", "warning")
+    scope_diff = get_scope_diff_for_request(request_id)
+    if latest_quote and latest_quote["status"] == "accepted" and not scope_diff.get("has_changes"):
+        flash(
+            "This request already has an accepted quotation. To issue a revised quote, first record a scope change in the Requirement Approvals panel.",
+            "warning",
+        )
         return redirect(url_for("freelancer.review_request", request_id=request_id))
 
     quote_data, errors = _validate_quotation_input(request.form)
@@ -664,6 +712,10 @@ def submit_quotation(request_id: int) -> Any:
             quotations=quotations,
             latest_quote=latest_quote,
             can_quote=True,
+            requirements=list_requirements(request_id),
+            requirement_history=list_requirement_history(request_id),
+            scope_diff=scope_diff,
+            active_project=get_project_for_request(request_id),
             quote_form=quote_data,
             quote_errors=errors,
             allowed_statuses=ALLOWED_REQUEST_STATUSES,
@@ -692,6 +744,14 @@ def submit_quotation(request_id: int) -> Any:
         return redirect(url_for("freelancer.review_request", request_id=request_id))
 
     action_word = "revised" if created["version_number"] > 1 else "submitted"
+    if record.get("client_id") is not None:
+        create_notification(
+            user_id=int(record["client_id"]),
+            event_type="quotation_revised" if created["version_number"] > 1 else "new_quotation",
+            title=f"Quotation v{created['version_number']} {action_word}",
+            body=f"{g.user['full_name']} sent {created['currency']} {created['price']:.2f} for {record['design_title']}.",
+            link_url=url_for("client.client_quotations"),
+        )
     flash(
         f"Quotation v{created['version_number']} ({created['currency']} {created['price']:.2f}) {action_word} successfully.",
         "success",
@@ -710,6 +770,14 @@ def quotations_list() -> Any:
 # ---------------------------------------------------------------------------
 # Freelancer JSON APIs (authenticated, owner-scoped)
 # ---------------------------------------------------------------------------
+
+@freelancer_bp.route("/api/freelancer/analytics", methods=["GET"])
+@role_required("freelancer")
+def api_freelancer_analytics() -> Any:
+    range_key = (request.args.get("range") or "all").strip().lower()
+    granularity = (request.args.get("granularity") or "month").strip().lower()
+    return jsonify(get_freelancer_analytics(g.user["id"], range_key=range_key, granularity=granularity)), 200
+
 
 @freelancer_bp.route("/api/freelancer/designs", methods=["GET"])
 @role_required("freelancer")
@@ -736,8 +804,14 @@ def api_submit_quotation(request_id: int) -> Any:
         return jsonify({"error": "forbidden", "message": "You cannot quote another freelancer's request."}), 403
 
     existing = list_quotations_for_request(request_id)
-    if existing and existing[0]["status"] == "accepted":
-        return jsonify({"error": "conflict", "message": "An accepted quotation already exists for this request."}), 409
+    scope_diff = get_scope_diff_for_request(request_id)
+    if existing and existing[0]["status"] == "accepted" and not scope_diff.get("has_changes"):
+        return jsonify(
+            {
+                "error": "conflict",
+                "message": "An accepted quotation already exists without a recorded scope change.",
+            }
+        ), 409
 
     payload = request.get_json(silent=True)
     if payload is None or not isinstance(payload, dict):

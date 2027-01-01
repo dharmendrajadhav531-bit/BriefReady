@@ -75,6 +75,9 @@ def list_published_designs(
     search: str = "",
     category: str = "",
     max_price: float | None = None,
+    min_price: float | None = None,
+    skill: str = "",
+    technology: str = "",
     sort: str = "newest",
 ) -> list[dict[str, Any]]:
     """Query published designs with optional parameterized filters."""
@@ -93,6 +96,18 @@ def list_published_designs(
     if category and category in DESIGN_CATEGORIES:
         clauses.append("d.category = ?")
         params.append(category)
+
+    if skill and skill.strip():
+        clauses.append("COALESCE(fp.skills, '') LIKE ?")
+        params.append(f"%{skill.strip()}%")
+
+    if technology and technology.strip():
+        clauses.append("COALESCE(d.technologies, '') LIKE ?")
+        params.append(f"%{technology.strip()}%")
+
+    if min_price is not None and min_price >= 0:
+        clauses.append("d.base_price >= ?")
+        params.append(min_price)
 
     if max_price is not None and max_price >= 0:
         clauses.append("d.base_price <= ?")
@@ -233,9 +248,10 @@ def create_design(
     technologies: list[str],
     preview_image: str,
     base_price: float,
-    currency: str = "USD",
+    currency: str = "INR",
     delivery_days: int = 14,
     is_published: bool = False,
+    demo_url: str = "",
 ) -> dict[str, Any]:
     """Create a new freelancer-owned design listing."""
     conn = get_db()
@@ -243,10 +259,10 @@ def create_design(
         """
         INSERT INTO designs (
             freelancer_id, title, slug, category, summary, description,
-            included_pages, features, technologies, preview_image,
+            included_pages, features, technologies, preview_image, demo_url,
             base_price, currency, delivery_days, is_published, is_demo
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
         """,
         (
             int(freelancer_id),
@@ -259,8 +275,9 @@ def create_design(
             json.dumps(features),
             json.dumps(technologies),
             preview_image.strip(),
+            (demo_url or "").strip(),
             float(base_price),
-            (currency or "USD").strip().upper(),
+            (currency or "INR").strip().upper(),
             int(delivery_days),
             1 if is_published else 0,
         ),
@@ -287,6 +304,7 @@ def update_design(
     delivery_days: int,
     is_published: bool,
     preview_image: str | None = None,
+    demo_url: str = "",
 ) -> dict[str, Any] | None:
     """Update a design strictly scoped to its owning freelancer."""
     conn = get_db()
@@ -302,6 +320,7 @@ def update_design(
                 features = ?,
                 technologies = ?,
                 preview_image = ?,
+                demo_url = ?,
                 base_price = ?,
                 currency = ?,
                 delivery_days = ?,
@@ -318,8 +337,9 @@ def update_design(
                 json.dumps(features),
                 json.dumps(technologies),
                 preview_image.strip(),
+                (demo_url or "").strip(),
                 float(base_price),
-                (currency or "USD").strip().upper(),
+                (currency or "INR").strip().upper(),
                 int(delivery_days),
                 1 if is_published else 0,
                 int(design_id),
@@ -337,6 +357,7 @@ def update_design(
                 included_pages = ?,
                 features = ?,
                 technologies = ?,
+                demo_url = ?,
                 base_price = ?,
                 currency = ?,
                 delivery_days = ?,
@@ -352,8 +373,9 @@ def update_design(
                 json.dumps(included_pages),
                 json.dumps(features),
                 json.dumps(technologies),
+                (demo_url or "").strip(),
                 float(base_price),
-                (currency or "USD").strip().upper(),
+                (currency or "INR").strip().upper(),
                 int(delivery_days),
                 1 if is_published else 0,
                 int(design_id),

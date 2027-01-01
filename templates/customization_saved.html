@@ -13,12 +13,18 @@
         <span class="pill pill-success">Saved in SQLite &middot; Request #{{ record.id }}</span>
         <h1>Customization Request for {{ record.design_title }}</h1>
         <p>
-          Submitted on <strong>{{ record.created_at }} UTC</strong> &middot; Status: <strong>{{ record.status | capitalize }}</strong>
+          Submitted on <strong>{{ format_ist(record.created_at) }}</strong> &middot; Status: <strong>{{ record.status | capitalize }}</strong>
           {% if record.design_is_demo %}&middot; <span class="pill pill-warning">Demo Design</span>{% endif %}
         </p>
       </div>
       <div class="clarify-actions">
-        <a href="{{ url_for('client.customize_design', design_id=record.design_id) }}" class="btn btn-secondary">New Request for This Design</a>
+        {% if active_project %}
+          <a href="{{ url_for('projects.workspace', project_id=active_project.id) }}" class="btn btn-primary btn-sm">Open Project Workspace</a>
+        {% endif %}
+        {% if current_user and record.client_id %}
+          <a href="{{ url_for('messages.start_for_request', request_id=record.id) }}" class="btn btn-purple btn-sm">Message Freelancer</a>
+        {% endif %}
+        <a href="{{ url_for('client.customize_design', design_id=record.design_id) }}" class="btn btn-secondary btn-sm">New Request</a>
       </div>
     </div>
   </div>
@@ -34,13 +40,13 @@
       </div>
       <div class="stat-card">
         <div class="stat-label">Base Price Snapshot (Read-Only)</div>
-        <div class="saved-stat-text">{{ record.currency }} {{ "%.2f" | format(record.design_base_price_snapshot) }}</div>
+        <div class="saved-stat-text">{{ format_currency(record.design_base_price_snapshot, record.currency) }}</div>
         <div class="stat-meta">Locked from freelancer listing at save time</div>
       </div>
       <div class="stat-card">
         <div class="stat-label">Final Customization Quote</div>
         {% if quotations %}
-          <div class="saved-stat-text">{{ quotations[0].currency }} {{ "%.2f" | format(quotations[0].price) }}</div>
+          <div class="saved-stat-text">{{ format_currency(quotations[0].price, quotations[0].currency) }}</div>
           <div class="stat-meta">v{{ quotations[0].version_number }} &middot; {{ quotations[0].status | capitalize }} ({{ quotations[0].delivery_days }} days)</div>
         {% else %}
           <div class="saved-stat-text">To be confirmed</div>
@@ -105,7 +111,7 @@
           {% for q in quotations %}
             <div class="clarify-item">
               <div class="clarify-item-top">
-                <strong>v{{ q.version_number }} &middot; {{ q.currency }} {{ "%.2f" | format(q.price) }} &middot; {{ q.delivery_days }} days</strong>
+                <strong>v{{ q.version_number }} &middot; {{ format_currency(q.price, q.currency) }} &middot; {{ q.delivery_days }} days</strong>
                 <span class="pill {% if q.status == 'accepted' %}pill-success{% elif q.status == 'declined' %}pill-warning{% elif q.status == 'superseded' %}pill-neutral{% else %}pill-blue{% endif %}">
                   {{ q.status | capitalize }}
                 </span>
@@ -140,6 +146,81 @@
             </div>
           {% endfor %}
         </div>
+      </div>
+    {% endif %}
+
+    {% if scope_diff and scope_diff.has_baseline %}
+      <div class="card card-static mb-section">
+        <h2>Scope-Change Intelligence</h2>
+        <p class="clarify-item-meta"><strong>{{ scope_diff.summary }}</strong></p>
+        <div class="clarify-actions mt-sm">
+          <span class="pill diff-badge-new">+{{ scope_diff.new_requirements | length }} New</span>
+          <span class="pill diff-badge-mod">~{{ scope_diff.modified_requirements | length }} Modified</span>
+          <span class="pill diff-badge-rem">&minus;{{ scope_diff.removed_requirements | length }} Removed</span>
+          <span class="pill pill-success">{{ scope_diff.unchanged_approved | length }} Unchanged</span>
+        </div>
+        {% for n in scope_diff.impact_notes %}<p class="clarify-item-meta mt-sm">{{ n }}</p>{% endfor %}
+        <p class="clarify-item-meta mt-sm">{{ scope_diff.pricing_integrity_note }}</p>
+      </div>
+    {% endif %}
+
+    {% if can_edit_requirements %}
+      <div class="card card-static mb-section" id="requirements-panel" data-request-id="{{ record.id }}">
+        <h2>Shared Requirement Approval Tracker ({{ requirements | length }})</h2>
+        <p class="clarify-item-meta">Editing an already Accepted requirement automatically bumps its version and marks it <strong>Changed</strong> so nothing is silently overwritten.</p>
+        <div id="req-feedback" class="alert" hidden></div>
+
+        <ul class="clarify-list mt-md">
+          {% for r in requirements %}
+            <li class="clarify-item">
+              <div class="clarify-item-top">
+                <span class="pill pill-neutral">v{{ r.version }} &middot; {{ r.category }}</span>
+                <span class="pill {% if r.status == 'accepted' %}pill-success{% elif r.status == 'changed' %}pill-warning{% elif r.status == 'needs_clarification' %}pill-purple{% else %}pill-blue{% endif %}">
+                  {{ r.status_label }}
+                </span>
+              </div>
+              <p class="clarify-item-desc mt-sm">{{ r.description }}</p>
+              <div class="clarify-item-meta">Updated by {{ r.updated_by_name }} &middot; {{ format_ist(r.updated_at) }} &middot; Source: {{ r.source }}</div>
+              <div class="clarify-actions mt-sm">
+                <button type="button" class="btn btn-secondary btn-sm" data-req-id="{{ r.id }}" data-req-status-btn="accepted">Accept</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-req-id="{{ r.id }}" data-req-status-btn="needs_clarification">Needs Clarification</button>
+                <button type="button" class="btn btn-danger-outline btn-sm" data-req-remove-btn="{{ r.id }}">Remove</button>
+              </div>
+              <form data-req-edit-form="{{ r.id }}" class="clarify-actions mt-sm">
+                <input type="text" name="description" class="form-control" value="{{ r.description }}" style="flex:1; font-size:0.82rem;" />
+                <button type="submit" class="btn btn-ghost btn-sm">Propose Edit</button>
+              </form>
+            </li>
+          {% endfor %}
+        </ul>
+
+        <form id="add-requirement-form" class="mt-md">
+          <div class="grid-2">
+            <input name="description" type="text" class="form-control" placeholder="Add new requirement or scope change…" required />
+            <div class="clarify-actions">
+              <input name="category" type="text" class="form-control" placeholder="Category (e.g., Feature)" />
+              <button type="submit" class="btn btn-primary btn-sm">Add Requirement</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+
+    {% if can_respond %}
+      <div class="assistant-panel mb-section">
+        <span class="pill pill-purple">Client AI Assistant &middot; Local Rule-Based</span>
+        <h3 style="font-size:1.05rem; margin-top:0.35rem;">Ask about Request #{{ record.id }}</h3>
+        <div class="assistant-chips mt-sm">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Review my brief and readiness">Review brief</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="What questions are still unanswered?">Unanswered questions</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Explain payment gateway">Explain payment gateway</button>
+        </div>
+        <form data-assistant-form data-endpoint="{{ url_for('assistants.client_assistant_api') }}" data-request-id="{{ record.id }}" class="clarify-actions">
+          <input data-assistant-input type="text" class="form-control" placeholder="Ask about this project brief…" style="flex:1;" />
+          <button type="submit" class="btn btn-primary btn-sm">Ask</button>
+        </form>
+        <div data-assistant-error class="alert alert-error mt-sm" hidden></div>
+        <div data-assistant-output class="assistant-output" hidden></div>
       </div>
     {% endif %}
 

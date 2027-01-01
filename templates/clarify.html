@@ -106,6 +106,34 @@
 
       <div class="clarify-snapshot-grid" id="result-snapshot"></div>
 
+      <article class="card card-static clarify-card mb-section" id="readiness-card" hidden>
+        <div class="clarify-card-head">
+          <span class="section-letter section-letter-navy">R</span>
+          <div>
+            <h3>Project Readiness Indicator</h3>
+            <p id="readiness-formula">Measured across 7 explicit criteria.</p>
+          </div>
+          <span class="pill pill-purple" id="readiness-score-pill">0%</span>
+        </div>
+        <div class="progress-track mt-sm">
+          <div class="progress-fill" id="readiness-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="readiness-criteria-grid" class="readiness-grid"></div>
+        <p class="clarify-item-meta mt-sm" id="readiness-disclaimer"></p>
+      </article>
+
+      <article class="card card-static clarify-card mb-section" id="assumptions-card" hidden>
+        <div class="clarify-card-head">
+          <span class="section-letter section-letter-warning">!</span>
+          <div>
+            <h3>Assumptions Requiring Confirmation</h3>
+            <p>Never auto-marked as confirmed. Verify each item explicitly before quoting.</p>
+          </div>
+          <span class="pill pill-warning" id="count-assumptions">0</span>
+        </div>
+        <ul id="section-assumptions" class="clarify-list"></ul>
+      </article>
+
       <div class="clarify-sections-grid">
         <article class="card card-static clarify-card clarify-span-full">
           <div class="clarify-card-head">

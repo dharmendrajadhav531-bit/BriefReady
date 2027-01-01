@@ -52,12 +52,29 @@
           <li>
             <a href="{{ url_for('index') }}#how-it-works" class="nav-link">How It Works</a>
           </li>
+          {% if not current_user %}
+            <li>
+              <a href="{{ url_for('index') }}#roles" class="nav-link">For Freelancers</a>
+            </li>
+          {% endif %}
           <li>
-            <a href="{{ url_for('clarify.clarify_page') }}" class="nav-link {% if request.endpoint == 'clarify.clarify_page' %}is-active{% endif %}">AI Clarification</a>
+            <a href="{{ url_for('client.compare_designs') }}" class="nav-link {% if request.endpoint == 'client.compare_designs' %}is-active{% endif %}">
+              Compare{% if shortlist_count %}<span class="nav-badge nav-badge-blue">{{ shortlist_count }}</span>{% endif %}
+            </a>
           </li>
           {% if current_user %}
             <li>
-              <a href="{{ dashboard_url_for_role(current_user.role) }}" class="nav-link {% if request.endpoint and (request.endpoint.startswith('freelancer.') or request.endpoint in ('client.dashboard', 'client.client_quotations')) %}is-active{% endif %}">Dashboard</a>
+              <a href="{{ url_for('projects.list_projects') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('projects.') %}is-active{% endif %}">Projects</a>
+            </li>
+            <li>
+              <a href="{{ url_for('messages.inbox') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('messages.') %}is-active{% endif %}">
+                Messages{% if unread_messages_count %}<span class="nav-badge nav-badge-blue">{{ unread_messages_count }}</span>{% endif %}
+              </a>
+            </li>
+            <li>
+              <a href="{{ url_for('notifications.notifications_page') }}" class="nav-link {% if request.endpoint and request.endpoint.startswith('notifications.') %}is-active{% endif %}">
+                Alerts{% if unread_notifications_count %}<span class="nav-badge">{{ unread_notifications_count }}</span>{% endif %}
+              </a>
             </li>
           {% endif %}
         </ul>
@@ -164,6 +181,7 @@
   </footer>
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/workspace.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

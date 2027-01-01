@@ -150,6 +150,20 @@
           />
         </div>
 
+        <div class="form-group">
+          <label for="demo_url" class="form-label">External live demo URL <span class="muted-note">(optional)</span></label>
+          <input
+            id="demo_url"
+            name="demo_url"
+            type="url"
+            class="form-control"
+            maxlength="500"
+            placeholder="https://your-real-demo.example.com"
+            value="{{ form_data.demo_url or '' }}"
+          />
+          <span class="form-hint">Provide only a real HTTP/HTTPS link you own or control. Leave blank if unavailable.</span>
+        </div>
+
         <div class="grid-3">
           <div class="form-group">
             <label for="base_price" class="form-label">Freelancer-set price *</label>

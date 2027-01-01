@@ -48,11 +48,11 @@ BriefReady structures the pre-project phase into a clear, database-backed workfl
 - **Versioned quotation management** (`POST /freelancer/requests/<id>/quote`, `/freelancer/quotations`, `/client/quotations`, `POST /client/quotations/<id>/respond`, `GET /api/quotations/<id>`, `POST /api/freelancer/requests/<id>/quote`, `POST /api/client/quotations/<id>/respond`) preserving earlier versions as `superseded` on revision and locking accepted agreements.
 - **Responsive light & dark UI** persisted in `localStorage`, mobile navigation drawer, password visibility toggles, and delete confirmation dialogs.
 
-### Planned (Not Yet Implemented)
-- **Client–freelancer messaging** (`/messages/` currently returns a `"planned"` JSON status response; the SQLite `messages` table exists).
-- **Standalone project tracking** (`/projects/` currently returns a `"planned"` JSON status response; the SQLite `projects` and legacy `quotations` tables exist).
+### Collaboration modules
+- **Client–freelancer messaging** (`/messages/`) provides participant-scoped conversations, polling APIs, unread/read state, notifications, and validated private attachments.
+- **Project tracking** (`/projects/`) provides accepted-quotation workspaces, requirement history, scope-diff intelligence, milestones, progress updates, files, notifications, and participant-scoped access.
 - **External LLM provider adapters** (OpenAI, Gemini, or Anthropic integration behind server-side environment variables).
-- **Automated CI test suite** (verification scripts were run locally against isolated temporary databases; no committed `tests/` directory is included yet).
+- **Automated test suite** (the committed `tests/` directory covers the AI layer and complete collaboration workflow).
 
 ---
 
@@ -111,8 +111,8 @@ BriefReady/
 │   ├── clarify.py                      # /clarify page and POST /api/ai/clarify
 │   ├── client.py                       # Client dashboard, catalog, customize, quotations & APIs
 │   ├── freelancer.py                   # Freelancer dashboard, profile, designs, requests, quotes & APIs
-│   ├── messages.py                     # Planned messaging module status endpoint
-│   └── projects.py                     # Planned projects module status endpoint
+│   ├── messages.py                     # Conversation inbox, polling APIs, and attachments
+│   └── projects.py                     # Project workspaces, milestones, files, and updates
 ├── services/
 │   ├── __init__.py
 │   ├── ai_service.py                   # Local rule-based requirement & customization analyzer
@@ -273,9 +273,12 @@ Copy `.env.example` to `.env`. Never commit `.env` or real secrets.
 | `GET` | `/api/freelancer/requests` | Authenticated freelancer's incoming requests JSON |
 | `POST` | `/api/freelancer/requests/<id>/quote` | Submit or revise a quotation via JSON API |
 
-### Planned Module Endpoints
-- `GET /projects/` — Authenticated JSON endpoint returning `status: "planned"`
-- `GET /messages/` — Authenticated JSON endpoint returning `status: "planned"`
+### Collaboration Module Endpoints
+- `GET /projects/` — Authenticated project workspace list (JSON with `?format=json`)
+- `GET /projects/<id>` — Participant-scoped project workspace
+- `GET /messages/` — Authenticated conversation inbox
+- `GET /messages/<id>` — Participant-scoped conversation thread
+- `GET, POST /api/messages/<id>/send` — Polling and CSRF-protected message API
 
 ---
 
@@ -294,9 +297,7 @@ Copy `.env.example` to `.env`. Never commit `.env` or real secrets.
 
 ## Future Improvements
 
-1. **Client–freelancer messaging**: Build threaded per-request chat using the existing `messages` table.
-2. **Real LLM integration**: Add optional server-side provider adapters (OpenAI, Gemini, or Anthropic) in `services/ai_service.py` while keeping the local rule engine as a transparent fallback when unconfigured.
-3. **Standalone project tracking**: Expand `/projects/` for milestone tracking after a quotation is accepted.
-4. **Automated test suite & CI**: Move verification checks into a permanent `pytest` suite and run them automatically in GitHub Actions.
-5. **Production scaling**: Migrate from SQLite + local disk uploads to managed PostgreSQL and object storage (e.g., S3/R2) for multi-instance deployment.
-6. **Guest request linking & CSRF on JSON APIs**: Allow anonymous customization requests saved before signup to be claimed after login, and add CSRF header enforcement for cookie-authenticated JSON mutation endpoints.
+1. **Real LLM integration**: Add optional server-side provider adapters while keeping the local rule engine as a transparent fallback when unconfigured.
+2. **Automated CI**: Run the committed unittest suite automatically in GitHub Actions.
+3. **Production scaling**: Migrate from SQLite + local disk uploads to managed PostgreSQL and object storage (e.g., S3/R2) for multi-instance deployment.
+4. **Guest request linking**: Allow anonymous customization requests saved before signup to be claimed after login.

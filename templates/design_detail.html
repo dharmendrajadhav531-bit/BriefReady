@@ -97,7 +97,7 @@
     <aside class="detail-sidebar">
       <div class="card card-static pricing-lock-card">
         <span class="pill pill-blue">Freelancer-Set Price</span>
-        <div class="pricing-big">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</div>
+        <div class="pricing-big">{{ format_currency(design.base_price, design.currency) }}</div>
         <p class="pricing-sub">
           Estimated base delivery: <strong>{{ design.delivery_days }} days</strong>
         </p>
@@ -105,7 +105,23 @@
           Prices are controlled strictly by the freelancer. Customization requests never overwrite this base price—final pricing for requested changes is confirmed by the freelancer.
         </p>
         <a href="{{ url_for('client.customize_design', design_id=design.id) }}" class="btn btn-primary btn-lg btn-block">Customize Design</a>
-        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-block mt-sm">Compare Other Designs</a>
+        {% if design.demo_url %}
+          <a href="{{ design.demo_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-purple btn-block mt-sm">View Live Demo &nearr;</a>
+        {% endif %}
+        {% if is_shortlisted %}
+          <form method="post" action="{{ url_for('client.shortlist_remove_form', design_id=design.id) }}" class="mt-sm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="next" value="detail" />
+            <button type="submit" class="btn btn-secondary btn-block">Remove from Compare ({{ shortlist_count }}/{{ max_shortlist }})</button>
+          </form>
+        {% else %}
+          <form method="post" action="{{ url_for('client.shortlist_add_form', design_id=design.id) }}" class="mt-sm">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="next" value="detail" />
+            <button type="submit" class="btn btn-secondary btn-block">+ Add to Compare ({{ shortlist_count }}/{{ max_shortlist }})</button>
+          </form>
+        {% endif %}
+        <a href="{{ url_for('client.compare_designs') }}" class="btn btn-ghost btn-block mt-sm">Open Comparison Workspace</a>
       </div>
 
       <div class="card card-static freelancer-info-card">

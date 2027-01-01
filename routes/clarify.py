@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, g, jsonify, render_template, request
 
+from models.project import record_readiness_snapshot
 from services.ai_service import (
     MAX_REQUEST_LENGTH,
     AIServiceError,
@@ -77,6 +78,12 @@ def clarify_api() -> Any:
             raw_idea=raw_request,
             design_context=design_context,
         )
+        if g.get("user") is not None and result.get("readiness_indicator"):
+            record_readiness_snapshot(
+                result["readiness_indicator"],
+                user_id=int(g.user["id"]),
+                source="clarify",
+            )
     except ValueError as exc:
         return (
             jsonify(

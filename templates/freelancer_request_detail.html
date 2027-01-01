@@ -19,11 +19,18 @@
         <p>
           Submitted by <strong>{{ record.client_name or 'Guest Client' }}</strong>
           {% if record.client_email %}({{ record.client_email }}){% endif %}
-          on {{ record.created_at }} UTC. Base price snapshot: <strong>{{ record.currency }} {{ "%.2f" | format(record.design_base_price_snapshot) }}</strong>.
+          on {{ format_ist(record.created_at) }}. Base price snapshot: <strong>{{ format_currency(record.design_base_price_snapshot, record.currency) }}</strong>.
         </p>
       </div>
 
-      <form method="post" action="{{ url_for('freelancer.update_request_status_route', request_id=record.id) }}" class="status-update-form">
+      <div class="clarify-actions">
+        {% if active_project %}
+          <a href="{{ url_for('projects.workspace', project_id=active_project.id) }}" class="btn btn-primary btn-sm">Project Workspace</a>
+        {% endif %}
+        {% if record.client_id %}
+          <a href="{{ url_for('messages.start_for_request', request_id=record.id) }}" class="btn btn-purple btn-sm">Message Client</a>
+        {% endif %}
+        <form method="post" action="{{ url_for('freelancer.update_request_status_route', request_id=record.id) }}" class="status-update-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
         <label for="status-select" class="sr-only">Update request status</label>
         <select id="status-select" name="status" class="form-control">
@@ -35,6 +42,7 @@
         </select>
         <button type="submit" class="btn btn-secondary btn-sm">Update Status</button>
       </form>
+      </div>
     </div>
   </div>
 </section>
@@ -149,6 +157,59 @@
         </article>
       {% endif %}
 
+      {% if scope_diff and scope_diff.has_baseline %}
+        <article class="card card-static clarify-card">
+          <h3>Scope-Change Intelligence</h3>
+          <p class="clarify-item-meta"><strong>{{ scope_diff.summary }}</strong></p>
+          <div class="clarify-actions mt-sm">
+            <span class="pill diff-badge-new">+{{ scope_diff.new_requirements | length }} New</span>
+            <span class="pill diff-badge-mod">~{{ scope_diff.modified_requirements | length }} Modified</span>
+            <span class="pill diff-badge-rem">&minus;{{ scope_diff.removed_requirements | length }} Removed</span>
+            <span class="pill pill-success">{{ scope_diff.unchanged_approved | length }} Unchanged</span>
+          </div>
+          {% for n in scope_diff.impact_notes %}<p class="clarify-item-meta mt-sm">{{ n }}</p>{% endfor %}
+          <p class="clarify-item-meta mt-sm">{{ scope_diff.pricing_integrity_note }}</p>
+        </article>
+      {% endif %}
+
+      <article class="card card-static clarify-card" id="requirements-panel" data-request-id="{{ record.id }}">
+        <h3>Shared Requirement Approvals ({{ requirements | length }})</h3>
+        <div id="req-feedback" class="alert" hidden></div>
+        <ul class="clarify-list mt-sm">
+          {% for r in requirements %}
+            <li class="clarify-item">
+              <div class="clarify-item-top">
+                <span class="pill pill-neutral">v{{ r.version }} &middot; {{ r.category }}</span>
+                <span class="pill {% if r.status == 'accepted' %}pill-success{% elif r.status == 'changed' %}pill-warning{% elif r.status == 'needs_clarification' %}pill-purple{% else %}pill-blue{% endif %}">
+                  {{ r.status_label }}
+                </span>
+              </div>
+              <p class="clarify-item-desc mt-sm">{{ r.description }}</p>
+              <div class="clarify-actions mt-sm">
+                <button type="button" class="btn btn-secondary btn-sm" data-req-id="{{ r.id }}" data-req-status-btn="accepted">Accept</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-req-id="{{ r.id }}" data-req-status-btn="needs_clarification">Needs Clarification</button>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      </article>
+
+      <div class="assistant-panel">
+        <span class="pill pill-purple">Freelancer AI Assistant &middot; Local Rule-Based</span>
+        <h3 style="font-size:1.05rem; margin-top:0.35rem;">Scope &amp; Quote Helper</h3>
+        <div class="assistant-chips mt-sm">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Summarize actual project requirements">Summarize brief</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Help me draft a quotation outline">Draft quote outline</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Explain scope changes and delivery risks">Scope &amp; risks</button>
+        </div>
+        <form data-assistant-form data-endpoint="{{ url_for('assistants.freelancer_assistant_api') }}" data-request-id="{{ record.id }}" class="clarify-actions">
+          <input data-assistant-input type="text" class="form-control" placeholder="Ask about this request, risks, or quote…" style="flex:1;" />
+          <button type="submit" class="btn btn-primary btn-sm">Ask</button>
+        </form>
+        <div data-assistant-error class="alert alert-error mt-sm" hidden></div>
+        <div data-assistant-output class="assistant-output" hidden></div>
+      </div>
+
       <article class="card card-static clarify-card">
         <div class="clarify-card-head">
           <span class="section-letter section-letter-gradient">G</span>
@@ -173,7 +234,7 @@
 
         {% if not can_quote %}
           <div class="alert alert-success">
-            <span>The client accepted quotation v{{ latest_quote.version_number }} ({{ latest_quote.currency }} {{ "%.2f" | format(latest_quote.price) }}). Accepted agreements cannot be overwritten.</span>
+            <span>The client accepted quotation v{{ latest_quote.version_number }} ({{ format_currency(latest_quote.price, latest_quote.currency) }}). Accepted agreements cannot be overwritten.</span>
           </div>
         {% else %}
           {% if quote_errors %}
@@ -288,12 +349,12 @@
             {% for q in quotations %}
               <li class="clarify-item">
                 <div class="clarify-item-top">
-                  <strong>v{{ q.version_number }} &middot; {{ q.currency }} {{ "%.2f" | format(q.price) }}</strong>
+                  <strong>v{{ q.version_number }} &middot; {{ format_currency(q.price, q.currency) }}</strong>
                   <span class="pill {% if q.status == 'accepted' %}pill-success{% elif q.status == 'declined' %}pill-warning{% elif q.status == 'superseded' %}pill-neutral{% else %}pill-blue{% endif %}">
                     {{ q.status | capitalize }}
                   </span>
                 </div>
-                <div class="clarify-item-meta">{{ q.delivery_days }} days &middot; {{ q.created_at }} UTC</div>
+                <div class="clarify-item-meta">{{ q.delivery_days }} days &middot; {{ format_ist(q.created_at) }}</div>
                 <p class="clarify-item-desc mt-sm">{{ q.work_scope }}</p>
                 {% if q.client_response_note %}
                   <div class="clarify-item-meta mt-sm"><strong>Client note:</strong> {{ q.client_response_note }}</div>

@@ -147,7 +147,7 @@ def update_freelancer_profile(
             portfolio_url.strip(),
             portfolio_summary.strip(),
             starting_price,
-            (currency or "USD").strip().upper(),
+            (currency or "INR").strip().upper(),
             normalized_availability,
         ),
     )

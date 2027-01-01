@@ -243,6 +243,10 @@
           const body = el("div", "question-body");
           const head = el("div", "question-head");
           head.appendChild(el("span", "pill pill-blue", q.category));
+          if (q.priority) {
+            const pCls = q.priority === "High" ? "pill-warning" : (q.priority === "Low" ? "pill-neutral" : "pill-purple");
+            head.appendChild(el("span", "pill " + pCls, q.priority + " priority"));
+          }
           body.appendChild(head);
           body.appendChild(el("strong", "question-text", q.question));
           body.appendChild(el("p", "clarify-item-meta", "Why it matters: " + q.why_it_matters));
@@ -250,6 +254,62 @@
           li.appendChild(body);
           sectionQuestions.appendChild(li);
         });
+      }
+
+      // Readiness Indicator (7 transparent criteria)
+      const readinessCard = document.getElementById("readiness-card");
+      const readiness = data.readiness_indicator;
+      if (readinessCard && readiness && Array.isArray(readiness.criteria)) {
+        readinessCard.hidden = false;
+        const scorePill = document.getElementById("readiness-score-pill");
+        const fill = document.getElementById("readiness-progress-fill");
+        const formula = document.getElementById("readiness-formula");
+        const disclaimer = document.getElementById("readiness-disclaimer");
+        const grid = document.getElementById("readiness-criteria-grid");
+        if (scorePill) scorePill.textContent = readiness.score + "% · " + readiness.overall_status;
+        if (fill) fill.style.width = Math.max(0, Math.min(100, Number(readiness.score || 0))) + "%";
+        if (formula) formula.textContent = readiness.formula || "";
+        if (disclaimer) disclaimer.textContent = readiness.disclaimer || "";
+        if (grid) {
+          clearNode(grid);
+          readiness.criteria.forEach(function (c) {
+            const box = el("div", "readiness-item");
+            const head = el("div", "readiness-item-head");
+            head.appendChild(el("strong", "", c.label));
+            const sCls = c.status === "Confirmed" ? "pill-success" : (c.status === "Partially Confirmed" ? "pill-blue" : (c.status === "To Be Discussed" ? "pill-purple" : "pill-warning"));
+            head.appendChild(el("span", "pill " + sCls, c.status));
+            box.appendChild(head);
+            box.appendChild(el("p", "clarify-item-meta", c.evidence || ""));
+            grid.appendChild(box);
+          });
+        }
+      }
+
+      // Assumptions Requiring Confirmation (never auto-confirmed)
+      const assumptionsCard = document.getElementById("assumptions-card");
+      const assumptionsList = document.getElementById("section-assumptions");
+      const assumptionsCount = document.getElementById("count-assumptions");
+      const assumptions = data.assumptions_requiring_confirmation || [];
+      if (assumptionsCard && assumptionsList) {
+        if (assumptions.length) {
+          assumptionsCard.hidden = false;
+          if (assumptionsCount) assumptionsCount.textContent = String(assumptions.length);
+          clearNode(assumptionsList);
+          assumptions.forEach(function (a) {
+            const li = el("li", "clarify-item");
+            const top = el("div", "clarify-item-top");
+            top.appendChild(el("strong", "", a.topic));
+            top.appendChild(el("span", "pill pill-warning", a.status || "Requires confirmation"));
+            li.appendChild(top);
+            li.appendChild(el("p", "clarify-item-desc", a.assumption || ""));
+            if (a.confirmation_question) {
+              li.appendChild(el("div", "clarify-item-meta", "Confirm: " + a.confirmation_question));
+            }
+            assumptionsList.appendChild(li);
+          });
+        } else {
+          assumptionsCard.hidden = true;
+        }
       }
 
       // G. Editable Structured Project Brief

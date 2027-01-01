@@ -8,20 +8,20 @@
     <div>
       <span class="pill pill-purple">
         <span class="status-dot" aria-hidden="true"></span>
-        {{ app_stage }}
+        From rough ideas to ready-to-build projects
       </span>
 
       <h1 class="hero-title">
-        Turn vague website ideas into <span class="text-gradient">clear, quote-ready briefs</span>.
+        Turn Your Website Idea Into a <span class="text-gradient">Clear Project Brief.</span>
       </h1>
 
       <p class="hero-copy">
-        BriefReady connects clients with skilled freelancers. Discover real website designs, compare freelancer-set prices, describe customizations in plain language, and prepare structured requirements using our modular AI clarification layer.
+        BriefReady is an intelligent website project-planning and freelancer collaboration platform. Discover published designs, compare freelancer skills and prices, clarify requirements with transparent AI guidance, approve scope changes, and collaborate in one shared workspace.
       </p>
 
       <div class="hero-actions">
-        <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-primary btn-lg">Try AI Clarification</a>
-        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-lg">Explore Designs</a>
+        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary btn-lg">Explore Designs</a>
+        <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-secondary btn-lg">Create Your Project Brief</a>
       </div>
 
       <ul class="hero-highlights">
@@ -96,6 +96,58 @@
         Local rule-based requirement clarification is live on <a href="{{ url_for('clarify.clarify_page') }}">/clarify</a>. No external LLM API is connected.
       </p>
     </aside>
+  </div>
+</section>
+
+<section id="featured-designs" class="section">
+  <div class="container">
+    <div class="section-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; text-align:left; max-width:none;">
+      <div>
+        <span class="pill pill-blue">Featured Website Designs</span>
+        <h2 style="margin-top:0.5rem;">Ready-to-customize starting points</h2>
+        <p style="margin:0.35rem 0 0;">Live listings from SQLite with transparent freelancer-set pricing and estimated delivery.</p>
+      </div>
+      <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary">Browse All {{ catalog_count }} Designs &rarr;</a>
+    </div>
+
+    {% if featured_designs %}
+      <div class="grid-3 design-grid mt-md">
+        {% for design in featured_designs %}
+          <article class="card design-card">
+            <a href="{{ url_for('client.design_detail', design_id=design.id) }}" class="design-preview-link">
+              <div class="design-preview-wrap">
+                {% if design.preview_image %}
+                  <img src="{{ design_image_url(design.preview_image) }}" alt="Preview of {{ design.title }}" class="design-preview-img" loading="lazy" />
+                {% endif %}
+                {% if design.is_demo %}
+                  <span class="pill pill-warning design-demo-badge">Demo Data</span>
+                {% endif %}
+              </div>
+            </a>
+            <div class="design-card-body">
+              <div class="design-card-top">
+                <span class="pill pill-blue">{{ design.category }}</span>
+                <span class="design-delivery">{{ design.delivery_days }} days est.</span>
+              </div>
+              <h3 class="design-card-title">
+                <a href="{{ url_for('client.design_detail', design_id=design.id) }}">{{ design.title }}</a>
+              </h3>
+              <p class="design-card-summary">{{ design.summary }}</p>
+              <div class="design-price-row">
+                <div>
+                  <span class="design-price-label">Freelancer-set price</span>
+                  <span class="design-price">{{ format_currency(design.base_price, design.currency) }}</span>
+                </div>
+              </div>
+              <div class="design-card-actions">
+                <a href="{{ url_for('client.design_detail', design_id=design.id) }}" class="btn btn-secondary btn-sm">View Details</a>
+                <a href="{{ url_for('client.customize_design', design_id=design.id) }}" class="btn btn-primary btn-sm">Customize</a>
+              </div>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% endif %}
   </div>
 </section>
 

@@ -99,7 +99,7 @@ def create_quotation(
             int(freelancer_id),
             next_version,
             float(price),
-            (currency or "USD").strip().upper(),
+            (currency or "INR").strip().upper(),
             int(delivery_days),
             work_scope.strip(),
             included_deliverables.strip(),
@@ -248,6 +248,17 @@ def respond_to_quotation(
         raise ValueError("Only the latest quotation version can be accepted or declined.")
     if row["status"] != "pending":
         raise ValueError(f"This quotation has already been {row['status']}.")
+
+    if normalized == "accepted":
+        # Preserve prior accepted version data intact in history; mark superseded so commitments don't double-count.
+        conn.execute(
+            """
+            UPDATE customization_quotations
+            SET status = 'superseded'
+            WHERE customization_request_id = ? AND id != ? AND status = 'accepted'
+            """,
+            (int(row["customization_request_id"]), int(quotation_id)),
+        )
 
     conn.execute(
         """

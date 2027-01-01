@@ -4,131 +4,215 @@
 
 {% block content %}
 <section class="dashboard-section">
-  <div class="container">
-    <div class="dashboard-banner">
-      <div>
-        <span class="pill ai-pill-on-dark">Client Workspace</span>
-        <h1>Welcome, {{ current_user.full_name }}</h1>
-        <p>Browse designs, review your saved customization requests, and compare freelancer quotations.</p>
-      </div>
-      <div class="cta-actions">
-        <a href="{{ url_for('client.explore_designs') }}" class="btn btn-on-dark">Explore Designs</a>
-        <a href="{{ url_for('client.client_quotations') }}" class="btn btn-outline-light">My Quotations</a>
-      </div>
-    </div>
-
-    <div class="grid-4 mb-section">
-      <div class="stat-card">
-        <div class="stat-label">Saved Customizations</div>
-        <div class="stat-value">{{ metrics.customizations }}</div>
-        <div class="stat-meta">Live count from <code>customization_requests</code></div>
+  <div class="container dashboard-shell">
+    <aside class="dashboard-sidebar" aria-label="Consumer workspace navigation">
+      <div class="sidebar-user">
+        <span class="pill pill-blue">Client</span>
+        <div class="sidebar-user-name mt-sm">{{ current_user.full_name }}</div>
+        <div class="sidebar-user-email">{{ current_user.email }}</div>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-label">Pending Quotations</div>
-        <div class="stat-value">{{ metrics.pending_quotes }}</div>
-        <div class="stat-meta"><a href="{{ url_for('client.client_quotations') }}">Compare &amp; respond &rarr;</a></div>
-      </div>
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('client.dashboard') }}" class="sidebar-link is-active"><span>Overview &amp; Analytics</span></a>
+        <a href="{{ url_for('client.explore_designs') }}" class="sidebar-link"><span>Explore Designs</span><span class="sidebar-count">{{ catalog_count }}</span></a>
+        <a href="{{ url_for('client.compare_designs') }}" class="sidebar-link"><span>Compare Shortlist</span><span class="sidebar-count">{{ shortlist_count }}</span></a>
+        <a href="{{ url_for('clarify.clarify_page') }}" class="sidebar-link"><span>AI Clarification</span></a>
+        <a href="{{ url_for('client.client_quotations') }}" class="sidebar-link"><span>My Quotations</span><span class="sidebar-count">{{ metrics.pending_quotes }}</span></a>
+        <a href="{{ url_for('projects.list_projects') }}" class="sidebar-link"><span>Project Workspaces</span><span class="sidebar-count">{{ projects | length }}</span></a>
+        <a href="{{ url_for('messages.inbox') }}" class="sidebar-link"><span>Messages</span><span class="sidebar-count">{{ unread_messages_count }}</span></a>
+        <a href="{{ url_for('notifications.notifications_page') }}" class="sidebar-link"><span>Notifications</span><span class="sidebar-count">{{ unread_notif_count }}</span></a>
+      </nav>
+    </aside>
 
-      <div class="stat-card">
-        <div class="stat-label">Project Messages</div>
-        <div class="stat-value">{{ metrics.messages }}</div>
-        <div class="stat-meta">Live count from <code>messages</code></div>
-      </div>
-
-      <div class="stat-card">
-        <div class="stat-label">Published Designs</div>
-        <div class="stat-value">{{ catalog_count }}</div>
-        <div class="stat-meta">Available in public catalog</div>
-      </div>
-    </div>
-
-    <div class="card card-static mb-section">
-      <h2>Account Summary</h2>
-      <p>Stored securely in SQLite via the <code>users</code> table.</p>
-      <div class="profile-summary-grid">
-        <div class="profile-field">
-          <div class="profile-field-label">Full Name</div>
-          <div class="profile-field-value">{{ current_user.full_name }}</div>
+    <div class="dashboard-main">
+      <div class="dashboard-banner">
+        <div>
+          <span class="pill pill-blue">Client Workspace</span>
+          <h1>Welcome, {{ current_user.full_name }}</h1>
+          <p>Discover designs, track saved customizations and readiness, compare quotations, and manage accepted projects.</p>
         </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Email</div>
-          <div class="profile-field-value">{{ current_user.email }}</div>
-        </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Account Role</div>
-          <div class="profile-field-value">{{ current_user.role | capitalize }}</div>
-        </div>
-        <div class="profile-field">
-          <div class="profile-field-label">Member Since</div>
-          <div class="profile-field-value">{{ current_user.created_at }} UTC</div>
+        <div class="clarify-actions">
+          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary">Explore Designs</a>
+          <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-secondary">AI Clarification</a>
         </div>
       </div>
-    </div>
 
-    <div class="card card-static mb-section">
-      <h2>Saved Customization Requests</h2>
-      <p>Requests persisted to SQLite when you customize a design while signed in.</p>
-      {% if saved_customizations %}
-        <div class="saved-requests-list mt-md">
-          {% for req in saved_customizations %}
-            <div class="saved-request-row">
-              <div>
-                <strong>{{ req.design_title }}</strong>
-                <div class="clarify-item-meta">
-                  Request #{{ req.id }} &middot; {{ req.design_category }} &middot; {{ req.freelancer_name }} &middot; Base price: {{ req.currency }} {{ "%.2f" | format(req.design_base_price_snapshot) }}
+      <div class="grid-4">
+        <div class="stat-card">
+          <div class="stat-label">Saved Requests</div>
+          <div class="stat-value">{{ metrics.customizations }}</div>
+          <div class="stat-meta">Customization briefs saved</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending Responses</div>
+          <div class="stat-value">{{ pending_responses | length }}</div>
+          <div class="stat-meta"><a href="{{ url_for('client.client_quotations') }}">Compare &amp; decide &rarr;</a></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Accepted Projects</div>
+          <div class="stat-value">{{ projects | length }}</div>
+          <div class="stat-meta"><a href="{{ url_for('projects.list_projects') }}">Open workspaces &rarr;</a></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Unread Alerts</div>
+          <div class="stat-value">{{ unread_notif_count }}</div>
+          <div class="stat-meta"><a href="{{ url_for('notifications.notifications_page') }}">View notifications &rarr;</a></div>
+        </div>
+      </div>
+
+      <div id="dashboard-charts" data-chart-url="{{ url_for('client.api_client_analytics') }}">
+        <div class="analytics-toolbar">
+          <div>
+            <strong>Interactive Client Analytics (10 Views)</strong>
+            <div id="analytics-status" class="clarify-item-meta">Live SQLite &middot; IST</div>
+          </div>
+          <div class="analytics-controls">
+            <label for="analytics-range" class="sr-only">Date range</label>
+            <select id="analytics-range">
+              <option value="all">All time</option>
+              <option value="90d">Last 90 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="7d">Last 7 days</option>
+            </select>
+            <label for="analytics-granularity" class="sr-only">Granularity</label>
+            <select id="analytics-granularity">
+              <option value="month">Monthly</option>
+              <option value="week">Weekly</option>
+              <option value="day">Daily</option>
+            </select>
+            <button type="button" id="analytics-refresh" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+        </div>
+
+        <div class="financial-disclaimer">{{ chart_data.financial_disclaimer }}</div>
+
+        <div class="analytics-grid">
+          <article class="analytics-card">
+            <h3>1. Request Status Distribution</h3>
+            <p class="analytics-subtitle">Current workflow stage of your customization requests</p>
+            <div id="chart-requests-status"></div>
+          </article>
+
+          <article class="analytics-card">
+            <h3>2. Requests Created Over Time</h3>
+            <p class="analytics-subtitle">Number of briefs submitted per selected period</p>
+            <div id="chart-requests-time"></div>
+          </article>
+
+          <article class="analytics-card">
+            <h3>3. Quotations Received Over Time</h3>
+            <p class="analytics-subtitle">Freelancer quotation versions received per period</p>
+            <div id="chart-quotes-time"></div>
+          </article>
+
+          <article class="analytics-card">
+            <h3>4. Accepted vs Declined vs Pending</h3>
+            <p class="analytics-subtitle">All quotation versions across your requests</p>
+            <div id="chart-quotations-status"></div>
+          </article>
+
+          <article class="analytics-card analytics-card-wide">
+            <h3>5. Quoted Price Comparison Across Projects</h3>
+            <p class="analytics-subtitle">Latest freelancer-set quotation price per request (not payments)</p>
+            <div id="chart-price-compare"></div>
+          </article>
+
+          <article class="analytics-card">
+            <h3>6. Project Progress Overview</h3>
+            <p class="analytics-subtitle">Activated workspaces after quotation acceptance</p>
+            <div id="chart-project-progress"></div>
+          </article>
+
+          <article class="analytics-card">
+            <h3>7. Requirement Readiness History</h3>
+            <p class="analytics-subtitle">Score trajectory from your saved AI clarifications</p>
+            <div id="chart-readiness-history"></div>
+          </article>
+
+          <article class="analytics-card">
+            <h3>8. Monthly Project &amp; Request Activity</h3>
+            <p class="analytics-subtitle">Combined timeline of requests and activated workspaces</p>
+            <div id="chart-monthly-activity"></div>
+          </article>
+
+          <article class="analytics-card">
+            <h3>9. Spending Commitments (Accepted Quotes Only)</h3>
+            <p class="analytics-subtitle">Clearly separated from pending quotes; no payments tracked</p>
+            <div id="chart-spending-commitments"></div>
+          </article>
+
+          <article class="analytics-card analytics-card-wide">
+            <h3>10. Recent Activity Timeline</h3>
+            <p class="analytics-subtitle">Latest saved requests and received quotations</p>
+            <div id="chart-recent-activity"></div>
+          </article>
+        </div>
+      </div>
+
+      <div class="assistant-panel mb-section">
+        <div class="module-card-head">
+          <div>
+            <span class="pill pill-purple">Client AI Assistant &middot; Local Rule-Based</span>
+            <h2 style="font-size:1.1rem; margin-top:0.35rem;">Planning &amp; Terminology Helper</h2>
+          </div>
+        </div>
+        <p class="clarify-item-meta mt-sm">Ask for plain-language explanations of website terms, how to structure your idea, or how to review a brief. Suggestions are separated from confirmed decisions.</p>
+        <div class="assistant-chips mt-sm">
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Explain payment gateway in simple words">Payment gateway?</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Help me describe my website idea">Structure my idea</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-quick-prompt="Explain CMS and inventory management">CMS &amp; inventory?</button>
+        </div>
+        <form data-assistant-form data-endpoint="{{ url_for('assistants.client_assistant_api') }}" class="clarify-actions">
+          <input data-assistant-input type="text" class="form-control" placeholder="Ask a planning question…" style="flex:1;" />
+          <button type="submit" class="btn btn-primary btn-sm">Ask Assistant</button>
+        </form>
+        <div data-assistant-error class="alert alert-error mt-sm" hidden></div>
+        <div data-assistant-output class="assistant-output" hidden></div>
+      </div>
+
+      <div class="card card-static">
+        <div class="module-card-head">
+          <h2>Saved Customization Requests</h2>
+          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-sm">Browse Catalog</a>
+        </div>
+        {% if saved_customizations %}
+          <div class="saved-requests-list mt-md">
+            {% for req in saved_customizations %}
+              <div class="saved-request-row">
+                <div>
+                  <strong>{{ req.design_title }}</strong>
+                  <div class="clarify-item-meta">
+                    Request #{{ req.id }} &middot; {{ req.design_category }} &middot; {{ req.freelancer_name }} &middot; Base price: {{ format_currency(req.design_base_price_snapshot, req.currency) }}
+                  </div>
+                </div>
+                <div class="clarify-actions">
+                  <span class="pill pill-blue">{{ req.status_label }}</span>
+                  {% if req.latest_quote_price is not none %}
+                    <span class="pill {% if req.latest_quote_status == 'accepted' %}pill-success{% elif req.latest_quote_status == 'declined' %}pill-warning{% else %}pill-purple{% endif %}">
+                      {{ format_currency(req.latest_quote_price, req.currency) }}
+                    </span>
+                  {% endif %}
+                  <a href="{{ url_for('client.view_customization_request', request_id=req.id) }}" class="btn btn-secondary btn-sm">Open</a>
+                  <a href="{{ url_for('messages.start_for_request', request_id=req.id) }}" class="btn btn-ghost btn-sm">Chat</a>
                 </div>
               </div>
-              <div class="clarify-actions">
-                <span class="pill pill-blue">{{ req.status_label }}</span>
-                {% if req.latest_quote_price is not none %}
-                  <span class="pill {% if req.latest_quote_status == 'accepted' %}pill-success{% elif req.latest_quote_status == 'declined' %}pill-warning{% else %}pill-purple{% endif %}">
-                    {{ req.currency }} {{ "%.2f" | format(req.latest_quote_price) }}
-                  </span>
-                {% endif %}
-                <a href="{{ url_for('client.view_customization_request', request_id=req.id) }}" class="btn btn-secondary btn-sm">Open Request</a>
-              </div>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <p class="muted-note mt-sm">No saved customization requests yet. <a href="{{ url_for('client.explore_designs') }}">Explore designs</a> to customize your first template.</p>
-      {% endif %}
-    </div>
-
-    <div class="mb-section">
-      <h2>Platform Modules</h2>
-      <p>Live status of BriefReady client capabilities.</p>
-
-      <div class="grid-3 mt-md">
-        <article class="card module-card">
-          <div class="module-card-head">
-            <h3>Design Discovery</h3>
-            <span class="pill pill-success">Active</span>
+            {% endfor %}
           </div>
-          <p>Browse and filter the SQLite-backed design catalog by keyword, category, maximum budget, and sort order.</p>
-          <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary btn-sm mt-sm">Open Catalog</a>
-        </article>
-
-        <article class="card module-card">
-          <div class="module-card-head">
-            <h3>AI Brief Builder</h3>
-            <span class="pill pill-success">Active (Rule-Based)</span>
+        {% else %}
+          <div class="empty-state mt-md">
+            <h2>No saved customization requests yet</h2>
+            <p>Pick a published website design and submit your customization requirements to start receiving quotations.</p>
+            <a href="{{ url_for('client.explore_designs') }}" class="btn btn-primary btn-sm">Explore Designs</a>
           </div>
-          <p>{{ ai_status.message }}</p>
-          <a href="{{ url_for('clarify.clarify_page') }}" class="btn btn-primary btn-sm mt-sm">Open AI Clarifier</a>
-        </article>
-
-        <article class="card module-card">
-          <div class="module-card-head">
-            <h3>Projects &amp; Messaging</h3>
-            <span class="pill pill-neutral">Next Stage</span>
-          </div>
-          <p>Database tables for <code>projects</code>, <code>quotations</code>, and <code>messages</code> are initialized and blueprints are wired.</p>
-          <a href="{{ url_for('projects.list_projects') }}" class="btn btn-ghost btn-sm mt-sm">Check Module Endpoint</a>
-        </article>
+        {% endif %}
       </div>
     </div>
   </div>
 </section>
+
+<script id="dashboard-chart-data" type="application/json">{{ chart_data | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard_charts.js') }}"></script>
 {% endblock %}

@@ -53,7 +53,22 @@
       </div>
 
       <div>
-        <label for="filter-max-price" class="form-label">Max price (USD)</label>
+        <label for="filter-skill" class="form-label">Skill</label>
+        <input id="filter-skill" name="skill" type="text" class="form-control" placeholder="e.g., Flask, UI/UX" value="{{ filters.skill }}" />
+      </div>
+
+      <div>
+        <label for="filter-tech" class="form-label">Technology</label>
+        <input id="filter-tech" name="tech" type="text" class="form-control" placeholder="e.g., HTML5, CSS3" value="{{ filters.tech }}" />
+      </div>
+
+      <div>
+        <label for="filter-min-price" class="form-label">Minimum price</label>
+        <input id="filter-min-price" name="min_price" type="number" min="0" step="50" class="form-control" placeholder="0" value="{{ filters.min_price }}" />
+      </div>
+
+      <div>
+        <label for="filter-max-price" class="form-label">Maximum price</label>
         <input
           id="filter-max-price"
           name="max_price"
@@ -142,13 +157,28 @@
               <div class="design-price-row">
                 <div>
                   <span class="design-price-label">Freelancer-set price</span>
-                  <span class="design-price">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</span>
+                  <span class="design-price">{{ format_currency(design.base_price, design.currency) }}</span>
                 </div>
               </div>
 
               <div class="design-card-actions">
                 <a href="{{ url_for('client.design_detail', design_id=design.id) }}" class="btn btn-secondary btn-sm">View Details</a>
-                <a href="{{ url_for('client.customize_design', design_id=design.id) }}" class="btn btn-primary btn-sm">Customize This Design</a>
+                <a href="{{ url_for('client.customize_design', design_id=design.id) }}" class="btn btn-primary btn-sm">Customize</a>
+              </div>
+              <div class="mt-sm">
+                {% if design.id in shortlist_ids %}
+                  <form method="post" action="{{ url_for('client.shortlist_remove_form', design_id=design.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="next" value="explore" />
+                    <button type="submit" class="btn btn-ghost btn-sm btn-block">Remove from Compare</button>
+                  </form>
+                {% else %}
+                  <form method="post" action="{{ url_for('client.shortlist_add_form', design_id=design.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <input type="hidden" name="next" value="explore" />
+                    <button type="submit" class="btn btn-ghost btn-sm btn-block">+ Add to Compare ({{ shortlist_ids | length }}/{{ max_shortlist }})</button>
+                  </form>
+                {% endif %}
               </div>
             </div>
           </article>

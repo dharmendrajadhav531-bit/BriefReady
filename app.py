@@ -6,19 +6,25 @@ import logging
 from datetime import datetime, timezone
 from typing import Any
 
-from flask import Flask, abort, g, jsonify, render_template, request, send_from_directory, url_for
+from flask import Flask, abort, g, jsonify, render_template, request, send_from_directory, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from config import PLACEHOLDER_SECRET_KEYS, get_config
 from database.db import check_db_health, init_db, register_db_commands
-from models.design import DESIGN_CATEGORIES, count_published_designs
+from models.design import DESIGN_CATEGORIES, count_published_designs, list_published_designs
+from models.messaging import count_total_unread_messages
+from models.notification import count_unread_notifications
+from models.shortlist import list_shortlist_ids
+from routes.assistants import assistants_bp
 from routes.auth import auth_bp, dashboard_url_for_role, get_csrf_token, load_logged_in_user
 from routes.clarify import clarify_bp
 from routes.client import client_bp
 from routes.freelancer import freelancer_bp
 from routes.messages import messages_bp
+from routes.notifications import notifications_bp
 from routes.projects import projects_bp
 from services.ai_service import get_ai_service_status
+from services.localization import DEFAULT_CURRENCY, format_currency, format_ist
 
 
 def create_app(
@@ -61,6 +67,8 @@ def create_app(
     app.register_blueprint(freelancer_bp)
     app.register_blueprint(projects_bp)
     app.register_blueprint(messages_bp)
+    app.register_blueprint(notifications_bp)
+    app.register_blueprint(assistants_bp)
 
     @app.before_request
     def _before_request() -> None:
@@ -92,14 +100,31 @@ def create_app(
 
     @app.context_processor
     def _inject_template_context() -> dict[str, Any]:
+        user = g.get("user")
+        user_id = int(user["id"]) if user is not None else None
+        guest_key = session.get("shortlist_guest_key") if user is None else None
+        try:
+            unread_notif = count_unread_notifications(user_id) if user_id else 0
+            unread_msg = count_total_unread_messages(user_id) if user_id else 0
+            shortlist_count = len(list_shortlist_ids(user_id, guest_key)) if (user_id or guest_key) else 0
+        except Exception:
+            unread_notif = 0
+            unread_msg = 0
+            shortlist_count = 0
         return {
             "app_name": app.config["APP_NAME"],
             "app_stage": app.config["STAGE"],
             "current_year": datetime.now(timezone.utc).year,
-            "current_user": g.get("user"),
+            "current_user": user,
             "csrf_token": get_csrf_token,
             "dashboard_url_for_role": dashboard_url_for_role,
             "design_image_url": _design_image_url,
+            "format_currency": format_currency,
+            "format_ist": format_ist,
+            "default_currency": DEFAULT_CURRENCY,
+            "unread_notifications_count": unread_notif,
+            "unread_messages_count": unread_msg,
+            "shortlist_count": shortlist_count,
         }
 
     @app.route("/")
@@ -107,10 +132,12 @@ def create_app(
         """Render the BriefReady marketing and platform overview landing page."""
         ai_status = get_ai_service_status()
         catalog_count = count_published_designs()
+        featured_designs = list_published_designs(sort="newest")[:3]
         return render_template(
             "index.html",
             ai_status=ai_status,
             catalog_count=catalog_count,
+            featured_designs=featured_designs,
             categories=DESIGN_CATEGORIES,
         )
 

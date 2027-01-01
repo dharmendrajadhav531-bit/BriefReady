@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Project Workspaces — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="page-header detail-header">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ dashboard_url_for_role(current_user.role) }}">&larr; Back to Dashboard</a>
+    </nav>
+    <span class="pill pill-purple">Shared Project Workspaces</span>
+    <h1>Active &amp; delivered projects</h1>
+    <p>Project workspaces activate automatically only after a freelancer quotation is explicitly accepted by the client.</p>
+  </div>
+</section>
+
+<section class="section detail-section">
+  <div class="container">
+    {% if projects %}
+      <div class="grid-2">
+        {% for p in projects %}
+          <article class="card card-static">
+            <div class="module-card-head">
+              <span class="pill pill-blue">{{ p.status_label }}</span>
+              <span class="clarify-item-meta">Project #{{ p.id }}</span>
+            </div>
+            <h2 style="font-size:1.18rem; margin-top:0.6rem;">{{ p.title }}</h2>
+            <p class="clarify-item-meta">
+              Client: <strong>{{ p.client_name }}</strong> &middot; Freelancer: <strong>{{ p.freelancer_name or 'Unassigned' }}</strong>
+            </p>
+            {% if p.accepted_price is not none %}
+              <p class="clarify-item-meta mt-sm">
+                Agreed quote: <strong>{{ format_currency(p.accepted_price, p.accepted_currency) }}</strong> (v{{ p.accepted_version }})
+              </p>
+            {% endif %}
+            <div class="progress-track mt-sm">
+              <div class="progress-fill" style="width: {{ p.progress_percent }}%;"></div>
+            </div>
+            <div class="clarify-item-meta mt-sm">{{ p.progress_percent }}% progress</div>
+            <div class="clarify-actions mt-md">
+              <a href="{{ url_for('projects.workspace', project_id=p.id) }}" class="btn btn-primary btn-sm">Open Workspace</a>
+              <a href="{{ url_for('messages.start_for_project', project_id=p.id) }}" class="btn btn-secondary btn-sm">Message</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h2>No active project workspaces yet</h2>
+        <p>Workspaces are created only once a quotation is accepted. Explore designs or review pending quotations to get started.</p>
+        <div class="cta-actions">
+          {% if current_user.role == 'client' %}
+            <a href="{{ url_for('client.client_quotations') }}" class="btn btn-primary">Review Quotations</a>
+            <a href="{{ url_for('client.explore_designs') }}" class="btn btn-secondary">Explore Designs</a>
+          {% else %}
+            <a href="{{ url_for('freelancer.incoming_requests') }}" class="btn btn-primary">View Incoming Requests</a>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

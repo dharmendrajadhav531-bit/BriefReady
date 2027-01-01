@@ -54,7 +54,7 @@
               <div class="design-price-row">
                 <div>
                   <span class="design-price-label">Your Price</span>
-                  <span class="design-price">{{ design.currency }} {{ "%.2f" | format(design.base_price) }}</span>
+                  <span class="design-price">{{ format_currency(design.base_price, design.currency) }}</span>
                 </div>
                 {% if design.is_published %}
                   <a href="{{ url_for('client.design_detail', design_id=design.id) }}" class="btn btn-ghost btn-sm">View Public</a>
